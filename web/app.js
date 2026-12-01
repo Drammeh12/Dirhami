@@ -834,11 +834,11 @@
     if (!E.chat) E.chat = await api("GET", `/api/engagements/${E.id}/chat`);
     const msgs = h("div", { class: "msgs", "aria-live": "polite" });
     const renderMsg = (m) => {
-      if (m.role === "user") return h("div", { class: "msg user" }, m.text);
+      if (m.role === "user") return h("div", { class: "msg user", dir: "auto" }, m.text);
       const acts = (m.actions || []).map((a) => a.type === "open_finding" ? h("button", { class: "btn ghost small", onclick: () => go(`/app/e/${E.id}/findings?f=${a.id}`) }, t("ask.open_finding"))
         : a.type === "open_tab" ? h("button", { class: "btn ghost small", onclick: () => go(`/app/e/${E.id}/${a.tab}`) }, `${t("ask.open_tab")}: ${t("tab." + (a.tab === "sample" ? "sample" : a.tab))}`) : null);
       if (m.letter_id) acts.push(h("button", { class: "btn teal small", onclick: () => go(`/app/e/${E.id}/letters?l=${m.letter_id}`) }, t("ask.open_letter")));
-      return h("div", { class: "msg bot" }, m.text,
+      return h("div", { class: "msg bot", dir: "auto" }, m.text,
         m.by === "model" ? h("div", { class: "tiny muted", style: "margin-top:6px" }, t("ask.by_model")) : null,
         m.note ? h("div", { class: "note" }, m.note) : null,
         acts.length ? h("div", { class: "acts" }, acts) : null,
@@ -860,7 +860,7 @@
         wait.replaceWith(renderMsg(m));
         E.chat.push({ role: "user", text: q }, m);
         if (a.letter_id) E.letters = null;
-      } catch (err) { wait.replaceWith(h("div", { class: "msg bot" }, errText(err))); }
+      } catch (err) { wait.replaceWith(h("div", { class: "msg bot", dir: "auto" }, errText(err))); }
       btn.disabled = false; input.focus();
     };
     const form = h("form", { class: "askbox", onsubmit: (e) => { e.preventDefault(); send(input.value); } }, input, btn);
