@@ -169,6 +169,32 @@ class E2E(unittest.TestCase):
         s, r, _ = c.call("POST", f"/api/engagements/{eid}/run", {})
         self.assertEqual(s, 403)
 
+    def test_person_chooses_the_task(self):
+        a = Client(self.base)
+        s, r, _ = a.call("POST", "/api/register", {"email": "tasks@firm.example", "password": "Rimal-Choice-2026", "name": "Huda", "org": "Huda Audit"})
+        self.assertEqual(s, 200, r)
+        s, eng, _ = a.call("POST", "/api/demo", {})
+        self.assertEqual(s, 200, eng)
+        eid = eng["id"]
+        s, run, _ = a.call("GET", f"/api/engagements/{eid}/run")
+        self.assertIsNone(run)  # nothing runs on its own
+        s, run, _ = a.call("POST", f"/api/engagements/{eid}/run", {"task": "reconcile"})
+        self.assertEqual(s, 200, run)
+        self.assertEqual(run["done"], ["reconcile"])
+        self.assertIsNone(run["summary"]["findings"])
+        self.assertNotIn("check_vat", [x["tool"] for x in run["trace"]])
+        self.assertIn("run_task", {x["type"] for x in run["actions"]})
+        s, ans, _ = a.call("POST", f"/api/engagements/{eid}/ask", {"question": "What are the discrepancies in the reconciliation?", "lang": "en"})
+        self.assertIn("PO-8812", ans["text"])
+        self.assertIn("INV-2026-0146", ans["text"])
+        s, ans, _ = a.call("POST", f"/api/engagements/{eid}/ask", {"question": "Explain the VAT position", "lang": "en"})
+        self.assertEqual(ans["actions"], [{"type": "run_task", "task": "vat"}])
+        s, run, _ = a.call("POST", f"/api/engagements/{eid}/run", {"task": "audit"})
+        self.assertEqual(run["done"], ["reconcile", "vat", "findings", "sample"])
+        self.assertEqual(run["summary"]["findings"], 15)
+        s, r, _ = a.call("POST", f"/api/engagements/{eid}/run", {"task": "nonsense"})
+        self.assertEqual(s, 400)
+
     def test_setup_after_sign_up(self):
         for kind, extra, n_clients in (("sme", {}, 1), ("enterprise", {"entities": ["Rimal Logistics LLC", "Rimal Retail FZE"]}, 3), ("firm", {}, 0)):
             a = Client(self.base)

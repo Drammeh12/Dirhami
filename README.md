@@ -17,7 +17,9 @@ Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
 
 ## How the agent works
 
-Each analysis is a loop the agent runs on its own and logs step by step: it first **plans** (which checks the uploaded documents make possible, and what is missing), then runs its tools (read, normalise, reconcile, check VAT, analyse, find issues, validate, sample), and finally **decides next steps** from what it found: which documents to ask for, which high-risk findings to review first, which letters to draft and which VAT lines need a decision. Nothing it proposes happens without a person, and nothing is ever sent. For questions, it picks the tools a question needs; with a language model connected, the model chooses the tools itself in a tool-use loop, under the figure guard below.
+Nothing runs on its own. After uploading records, the person chooses what Dirhami does: **Reconcile**, **Audit**, **Check VAT**, **Analyse**, or **Do everything**. Each task runs only the tools it needs, and later tasks reuse what earlier ones found. Questions can be asked at any time in Ask Dirhami ("What are the discrepancies in the reconciliation?", "Which customers still owe us money?"); if the answer needs a task that has not run yet, the agent says so and offers the button.
+
+Each task is a loop the agent runs and logs step by step: it first **plans** (which checks the uploaded documents make possible, and what is missing), then runs its tools (read, normalise, reconcile, check VAT, analyse, find issues, validate, sample), and finally **decides next steps** from what it found: which documents to ask for, which high-risk findings to review first, which letters to draft and which VAT lines need a decision. Nothing it proposes happens without a person, and nothing is ever sent. For questions, it picks the tools a question needs; with a language model connected, the model chooses the tools itself in a tool-use loop, under the figure guard below.
 
 ## The rule that matters
 
@@ -45,6 +47,10 @@ With Docker: `docker build -t dirhami . && docker run -p 8080:8080 -v $PWD/data:
 | `DIRHAMI_LLM_BASE_URL`, `DIRHAMI_LLM_KEY` | Optional: any OpenAI-compatible endpoint instead, such as an ObeyMe gateway |
 | `DIRHAMI_CHROMIUM` | Path to Chromium for PDF rendering (set in the Dockerfile) |
 | `DIRHAMI_IDLE_MINUTES` | Session idle timeout (default 30) |
+
+## Demo videos
+
+The website's "Watch the demo" button asks for English or Arabic, then plays `web/media/demo-en.mp4` or `web/media/demo-ar.mp4`. Both are recorded in the real product (`media/record-demo.js`) and narrated with open text-to-speech models: Kokoro for English, and the Piper ar_JO voice for Arabic, driven by a rule-based reader of fully vowelled Arabic (`media/ar_tts.py`). The narration is synthetic and says so on the site.
 
 ## Tests
 

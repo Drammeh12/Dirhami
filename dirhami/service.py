@@ -295,16 +295,19 @@ def _ctx(sess, eid) -> dict:
             "signatory": prof.get("signatory") and (prof["signatory"] + (", " + prof["signatory_title"] if prof.get("signatory_title") else ""))}
 
 
-def run_analysis(sess, eid) -> dict:
+def run_analysis(sess, eid, task: str = "all") -> dict:
+    """Runs only what the person pressed: reconcile, VAT, audit, analyse, or all of it."""
     need(sess, "run_analysis")
+    if task not in agent.TASKS:
+        raise ValueError("bad_task")
     ctx = _ctx(sess, eid)
     if not ctx["records"]:
         raise ValueError("no_records")
-    run = agent.analyse_engagement(ctx)
     org = sess["org"]["id"]
+    run = agent.analyse_engagement(ctx, task, latest_run_raw(org, eid))
     rid = store.new_id("x")
     store.put_obj("runs", org, rid, run, engagement_id=eid, created_at=time.time())
-    store.audit(org, sess["user"]["id"], "analysis_run", eid, {"findings": run["summary"]["findings"], "checks_passed": run["summary"]["checks_passed"]})
+    store.audit(org, sess["user"]["id"], "task_" + task, eid, {"findings": run["summary"]["findings"], "checks_passed": run["summary"]["checks_passed"]})
     return with_state(org, eid, run)
 
 

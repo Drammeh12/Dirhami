@@ -114,10 +114,23 @@ class H(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "image/svg+xml"):
             ctype += "; charset=utf-8"
+        size = os.path.getsize(full)
+        rng = self.headers.get("Range", "")
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", rng.strip()) if rng else None
+        if m and (m.group(1) or m.group(2)):
+            # Videos: browsers (Safari above all) ask for byte ranges to play and seek.
+            a, b = m.group(1), m.group(2)
+            start, end = (int(a), min(int(b) if b else size - 1, size - 1)) if a else (max(0, size - int(b)), size - 1)
+            if start > end or start >= size:
+                return self.send(416, b"", "text/plain", {"Content-Range": f"bytes */{size}"})
+            with open(full, "rb") as f:
+                f.seek(start)
+                data = f.read(end - start + 1)
+            return self.send(206, data, ctype, {"Content-Range": f"bytes {start}-{end}/{size}", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400"})
         with open(full, "rb") as f:
             data = f.read()
-        cache = "public, max-age=604800, immutable" if path.startswith(("/fonts/", "/img/")) else "no-cache"
-        self.send(200, data, ctype, {"Cache-Control": cache})
+        cache = "public, max-age=604800, immutable" if path.startswith(("/fonts/", "/img/")) else "public, max-age=86400" if path.startswith("/media/") else "no-cache"
+        self.send(200, data, ctype, {"Cache-Control": cache, "Accept-Ranges": "bytes"})
 
     # ------------------------------------------------------------ routing
     def do_HEAD(self):
@@ -240,7 +253,7 @@ class H(BaseHTTPRequestHandler):
             if rest == ["records"] and method == "GET":
                 return self.json(200, svc.records(sess, eid))
             if rest == ["run"]:
-                return self.json(200, svc.run_analysis(sess, eid) if method == "POST" else svc.latest_run(sess, eid))
+                return self.json(200, svc.run_analysis(sess, eid, self.data().get("task", "all")) if method == "POST" else svc.latest_run(sess, eid))
             if len(rest) == 2 and rest[0] == "findings" and method == "PUT":
                 return self.json(200, svc.update_finding(sess, eid, rest[1], self.data()))
             if rest == ["letters"]:

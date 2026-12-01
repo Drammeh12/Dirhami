@@ -147,7 +147,7 @@
     const ul = h("ul", { hidden: true, role: "menu" }, Object.entries(LANGS).map(([k, name]) =>
       h("li", {}, h("button", { role: "menuitem", lang: k, "aria-current": k === LANG ? "true" : "false", onclick: () => { store.set("dh_lang_set", "1"); setLang(k); } }, name))));
     const btn = h("button", { "aria-haspopup": "true", "aria-label": t("nav.language"), onclick: (e) => { e.stopPropagation(); ul.hidden = !ul.hidden; } },
-      h("span", { "aria-hidden": "true" }, "◐"), LANGS[LANG]);
+      h("span", { "aria-hidden": "true", class: "lglobe" }, "◐"), h("span", { class: "lname" }, LANGS[LANG]), h("span", { class: "lcode", "aria-hidden": "true" }, LANG.toUpperCase()));
     document.addEventListener("click", () => { ul.hidden = true; }, { once: true });
     return h("div", { class: "lang" + (dark ? " dark" : "") }, btn, ul);
   }
@@ -181,7 +181,8 @@
     return pub("/",
       h("section", { class: "hero" }, h("div", { class: "wrap" },
         h("div", {}, h("div", { class: "kicker" }, t("home.kicker")), h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")),
-          h("div", { class: "cta" }, link(ME ? "/app" : "/register", t("home.cta_primary"), "btn teal"), link("/how-it-works", t("home.cta_secondary"), "btn light"))),
+          h("div", { class: "cta" }, link(ME ? "/app" : "/register", t("home.cta_primary"), "btn teal"),
+            h("button", { class: "btn light", type: "button", onclick: demoModal }, icon("play"), t("demo.watch")))),
         proofCard())),
       h("section", { class: "sec" }, h("div", { class: "wrap" }, h("h2", {}, t("home.why_title")),
         h("div", { class: "why" }, [1, 2, 3].map((i) => h("div", {}, h("div", { class: "year" }, ["2018", "2023", "2027"][i - 1]), h("h3", {}, t(`home.why${i}_t`)), h("p", {}, t(`home.why${i}_p`))))))),
@@ -241,6 +242,24 @@
   const privacy = legal("privacy", 5, "/privacy"); privacy.title = "privacy.title";
   const terms = legal("terms", 5, "/terms"); terms.title = "terms.title";
 
+  // The product demo: the viewer chooses English or Arabic before it plays.
+  function demoModal() {
+    const body = h("div", { class: "demo-pick" });
+    const m = modal(t("demo.watch"), body);
+    m.querySelector(".modal").classList.add("wide");
+    const play = (lang) => {
+      const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: `/media/demo-${lang}.mp4`, lang, "aria-label": t("demo.watch") });
+      body.replaceChildren(v, h("div", { class: "row", style: "justify-content:space-between;margin-top:12px" },
+        h("button", { class: "btn ghost small", type: "button", onclick: () => pick() }, t("demo.other_lang")),
+        h("button", { class: "btn ghost small", type: "button", onclick: () => m.remove() }, t("app.close_video"))));
+      v.play().catch(() => {});
+    };
+    const pick = () => body.replaceChildren(h("p", { class: "muted" }, t("demo.choose")),
+      h("div", { class: "lang-pick" }, [["en", "English", "demo.en_note"], ["ar", "العربية", "demo.ar_note"]].map(([k, name, note]) =>
+        h("button", { type: "button", class: "lang-card", lang: k, dir: k === "ar" ? "rtl" : "ltr", onclick: () => play(k) }, icon("play"), h("b", {}, name), h("span", {}, t(note))))),
+      h("p", { class: "tiny muted", style: "margin:12px 0 0" }, t("demo.note")));
+    pick();
+  }
   function authCard(title, lead, form, foot) {
     return [topNav(null), h("main", { id: "main", class: "auth" }, h("div", { class: "card" }, h("h1", {}, title), lead ? h("p", { class: "muted" }, lead) : null, form, h("p", { class: "small muted", style: "margin:18px 0 0" }, foot)))];
   }
@@ -274,75 +293,167 @@
       h("button", { class: "btn", type: "submit", style: "width:100%;justify-content:center" }, t("auth.submit_register"))), async (d) => {
       await api("POST", "/api/register", { ...d, lang: LANG }); ME = null; go("/app/setup");
     });
-    return authCard(t("auth.register_title"), t("auth.register_lead"), form, [t("auth.have_account") + " ", link("/signin", t("nav.signin"))]);
+    return authCard(t("auth.register_title"), t("auth.register_lead"), form, [t("auth.have_account") + " ", link("/signin", t("nav.signin")),
+      h("br"), h("button", { class: "link", type: "button", onclick: demoModal, style: "margin-top:8px" }, icon("play"), " ", t("demo.watch_first"))]);
   }
   register.title = "nav.register";
 
   // ------------------------------------------------------------ application shell
+  const ICONS = {
+    home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+    docs: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4",
+    reconcile: "M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4",
+    shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
+    vat: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+    chart: "M4 20V11M10 20V5M16 20v-6M2 20h20",
+    reports: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+    ask: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12zM9 11h.01M12 11h.01M15 11h.01",
+    folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+    building: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h3a1 1 0 0 1 1 1v11M2 21h20M8 7h4M8 11h4M8 15h4",
+    clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+    settings: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
+    search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.2-4.2",
+    bell: "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
+    menu: "M4 6h16M4 12h16M4 18h16",
+    upload: "M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4 4 0 0 1 0 9M12 12v8M9 15l3-3 3 3",
+    wallet: "M4 7a2 2 0 0 1 2-2h12v4M4 7v10a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2zM16 14h.01",
+    check: "M20 6L9 17l-5-5",
+    close: "M6 6l12 12M18 6L6 18",
+    info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8h.01M12 11v5",
+    mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+    play: "M8 5v14l11-7z",
+    sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+    more: "M5 12h.01M12 12h.01M19 12h.01",
+    arrow: "M5 12h14M13 6l6 6-6 6",
+    out: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10",
+  };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, ...kids) {
+    const el = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) el.setAttribute(k, v);
+    kids.flat().forEach((c) => c && el.append(c.nodeType ? c : document.createTextNode(String(c))));
+    return el;
+  }
+  const icon = (name, cls) => svgEl("svg", { viewBox: "0 0 24 24", class: "ic " + (cls || ""), "aria-hidden": "true", fill: name === "play" || name === "sparkle" ? "currentColor" : "none",
+    stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }, svgEl("path", { d: ICONS[name] }));
+
+  // The engagement the person is working on: the last one opened, kept per browser.
+  const cur = { get: () => store.get("dh_eng"), set: (id) => store.set("dh_eng", id) };
+  let ENGS = null; // cached list for the switcher
+  async function engagementsList(force) { if (!ENGS || force) ENGS = await api("GET", "/api/engagements"); return ENGS; }
+
   async function renderApp(p) {
     const parts = p.split("/").filter(Boolean); // ["app", ...]
     if (parts[1] === "setup") return setupPage();
     if (ME.org.kind === "new" && ME.can.includes("manage_org")) return go("/app/setup", true);
     if (parts[1] === "e" && parts[2]) return engagementPage(parts[2], parts[3] || "overview");
-    if (parts[1] === "clients") return shell("clients", [t(clientsWord())], await clientsPage());
-    if (parts[1] === "settings") return shell("settings", [t("app.settings")], await settingsPage());
-    if (parts[1] === "audit") return shell("audit", [t("app.audit_log")], await trailPage());
-    return shell("dash", [t("app.dashboard")], await dashboard());
-  }
-  function shell(active, crumbs, ...content) {
-    document.title = `${crumbs[crumbs.length - 1]} · Dirhami`;
-    const nav = [["dash", "/app", "app.dashboard"], ["clients", "/app/clients", clientsWord()], ["audit", "/app/audit", "app.audit_log"], ["settings", "/app/settings", "app.settings"]];
-    const side = h("aside", { class: "side" },
-      link("/", h("img", { src: "/img/logo-light.png", alt: "Dirhami" }), "brand"),
-      nav.filter(([k]) => k !== "audit" || ME.can.includes("view_audit_log")).map(([k, href, label]) => link(href, t(label), active === k ? "on" : null)),
-      h("div", { class: "grow" }),
-      h("div", { class: "who" }, h("b", {}, ME.user.name), h("span", {}, `${ME.org.name} · ${t("role." + ME.role)}`),
-        h("div", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? "" : t("app.model_off_hint") }, h("i"), ME.model ? t("app.model_on") : t("app.model_off")),
-        h("button", { class: "link", style: "color:#cfd8f3", onclick: async () => { await api("POST", "/api/logout", {}); ME = null; go("/"); } }, t("app.signout"))));
-    const bar = h("div", { class: "bar" }, h("div", { class: "crumb" }, crumbs.map((c, i) => [i ? " / " : "", i === crumbs.length - 1 ? h("b", {}, bdi(c)) : (c.nodeType ? c : bdi(c))])), langMenu(true));
-    root.replaceChildren(h("div", { class: "app" }, side, h("div", { class: "main" }, bar, h("main", { id: "main", class: "content" }, ...content))));
+    if (parts[1] === "clients") return shell("clients", t(clientsWord()), await clientsPage());
+    if (parts[1] === "settings") return shell("settings", t("app.settings"), await settingsPage());
+    if (parts[1] === "audit") return shell("audit", t("app.audit_log"), await trailPage());
+    if (parts[1] === "engagements") return shell("engagements", t(engWord()), await dashboard());
+    // The home of the app is the dashboard of the current engagement.
+    const es = await engagementsList(true);
+    const pick = es.find((e) => e.id === cur.get()) || es[0];
+    if (pick) return go(`/app/e/${pick.id}/overview`, true);
+    return shell("overview", t("nav2.overview"), await emptyHome());
   }
   function clientsWord() { return { sme: "app.company", enterprise: "app.entities" }[ME.org.kind] || "app.clients"; }
+  function engWord() { return ME.org.kind === "sme" || ME.org.kind === "enterprise" ? "app.periods" : "app.engagements"; }
+  const firstName = () => (ME.user.name || "").trim().split(/\s+/)[0] || "";
+
+  const NAV = [
+    ["overview", "home", "nav2.overview"], ["documents", "docs", "nav2.records"], ["reconciliation", "reconcile", "nav2.reconcile"],
+    ["findings", "shield", "nav2.audit"], ["vat", "vat", "nav2.vat"], ["analysis", "chart", "nav2.analysis"],
+    ["reports", "reports", "nav2.reports"], ["ask", "ask", "nav2.ask"],
+  ];
+  function shell(active, title, ...content) {
+    document.title = `${title} · Dirhami`;
+    const eid = E && E.id ? E.id : cur.get();
+    const engHref = (k) => (eid ? `/app/e/${eid}/${k}` : "/app");
+    const navLink = (href, ic, label, on, extra) => link(href, [icon(ic), h("span", {}, label), extra || null], on ? "on" : null);
+    const badge = (k) => {
+      if (!E || !E.run) return null;
+      if (k === "findings" && E.run.summary.high) return h("i", { class: "pill" }, E.run.summary.high);
+      return null;
+    };
+    const items = NAV.map(([k, ic, label]) => navLink(engHref(k), ic, t(label), active === k, badge(k)));
+    const ai = h("div", { class: "ai-card" }, icon("sparkle", "spark"), h("b", {}, t("side.powered")), h("span", {}, t("side.tagline")),
+      h("span", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? "" : t("app.model_off_hint") }, h("i"), ME.model ? t("app.model_on") : t("app.model_off")));
+    const side = h("aside", { class: "side", id: "side" },
+      h("div", { class: "side-top" }, link("/", h("img", { src: "/img/logo-light.png", alt: "Dirhami" }), "brand"),
+        h("button", { class: "icon-btn close-side", "aria-label": t("app.close"), onclick: () => document.body.classList.remove("nav-open") }, icon("close"))),
+      h("nav", { "aria-label": "Dirhami" }, items, h("hr"),
+        navLink("/app/engagements", "folder", t(engWord()), active === "engagements"),
+        navLink("/app/clients", "building", t(clientsWord()), active === "clients"),
+        ME.can.includes("view_audit_log") ? navLink("/app/audit", "clock", t("app.audit_log"), active === "audit") : null,
+        navLink("/app/settings", "settings", t("app.settings"), active === "settings")),
+      h("div", { class: "grow" }), ai);
+    const scrim = h("div", { class: "scrim", onclick: () => document.body.classList.remove("nav-open") });
+    const bottom = h("nav", { class: "bottom-nav", "aria-label": t("nav.menu") },
+      [["overview", "home", "nav2.overview"], ["reconciliation", "reconcile", "nav2.reconcile_short"], ["findings", "shield", "nav2.audit_short"], ["ask", "ask", "nav2.ask_short"]]
+        .map(([k, ic, label]) => link(engHref(k), [icon(ic), h("span", {}, t(label))], active === k ? "on" : null)),
+      h("button", { onclick: () => document.body.classList.add("nav-open") }, icon("more"), h("span", {}, t("nav2.more"))));
+    root.replaceChildren(h("div", { class: "app" }, side, scrim, h("div", { class: "main" }, topBar(), h("main", { id: "main", class: "content" }, ...content)), bottom));
+    document.body.classList.remove("nav-open");
+  }
+
+  function topBar() {
+    const menuBtn = h("button", { class: "icon-btn menu-open", "aria-label": t("nav.menu"), onclick: () => document.body.classList.add("nav-open") }, icon("menu"));
+    // Search: findings, documents and pages; or ask the agent the question.
+    const q = h("input", { type: "search", placeholder: t("top.search"), "aria-label": t("top.search"), autocomplete: "off" });
+    const res = h("div", { class: "search-res", hidden: true, role: "listbox" });
+    const close = () => { res.hidden = true; };
+    const results = () => {
+      const s = q.value.trim().toLowerCase();
+      if (!s) return close();
+      const out = [];
+      const eid = E && E.id;
+      if (eid && E.run) {
+        ensureTextsSync();
+        E.run.findings.filter((f) => (f.text.title + " " + JSON.stringify(f.facts)).toLowerCase().includes(s)).slice(0, 5)
+          .forEach((f) => out.push([icon("shield"), f.text.title, () => go(`/app/e/${eid}/findings?f=${f.id}`)]));
+      }
+      if (eid) {
+        E.eng.documents.filter((d) => d.filename.toLowerCase().includes(s)).slice(0, 3).forEach((d) => out.push([icon("docs"), d.filename, () => go(`/app/e/${eid}/documents`)]));
+        NAV.filter(([, , l]) => t(l).toLowerCase().includes(s)).forEach(([k, ic, l]) => out.push([icon(ic), t(l), () => go(`/app/e/${eid}/${k}`)]));
+        out.push([icon("sparkle"), t("top.ask_about", { q: q.value.trim() }), () => { E.autoAsk = q.value.trim(); go(`/app/e/${eid}/ask`); }]);
+      }
+      res.replaceChildren(...(out.length ? out.map(([ic, label, fn]) => h("button", { type: "button", role: "option", onclick: () => { close(); q.value = ""; fn(); } }, ic, h("span", {}, bdi(label))))
+        : [h("p", { class: "muted small" }, t("top.no_results"))]));
+      res.hidden = false;
+    };
+    q.addEventListener("input", results);
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); res.querySelector("button:last-child")?.click(); } if (e.key === "Escape") close(); });
+    q.addEventListener("blur", () => setTimeout(close, 180));
+    const search = h("div", { class: "search" }, icon("search"), q, res);
+    // Notifications are the agent's own proposals for this engagement.
+    const acts = E && E.run && E.run.actions ? E.run.actions.filter((a) => a.type !== "run_task") : [];
+    const panel = h("div", { class: "drop-panel", hidden: true }, h("b", {}, t("next.title")),
+      acts.length ? acts.slice(0, 6).map((a) => h("button", { type: "button", onclick: () => { panel.hidden = true; doAction(a); } }, h("span", {}, actionText(a)))) : h("p", { class: "muted small" }, t("top.no_alerts")));
+    const bell = h("div", { class: "pop" }, h("button", { class: "icon-btn", "aria-label": t("top.alerts"), onclick: (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; } },
+      icon("bell"), acts.length ? h("i", { class: "dot-count" }, acts.length) : null), panel);
+    const who = h("div", { class: "drop-panel", hidden: true },
+      h("div", { class: "who" }, h("b", {}, ME.user.name), h("span", { class: "small muted" }, bdi(ME.org.name), " · ", t("role." + ME.role))),
+      h("button", { type: "button", onclick: () => go("/app/settings") }, icon("settings"), h("span", {}, t("app.settings"))),
+      h("button", { type: "button", onclick: async () => { await api("POST", "/api/logout", {}); ME = null; E = null; go("/"); } }, icon("out"), h("span", {}, t("app.signout"))));
+    const avatar = h("div", { class: "pop" }, h("button", { class: "avatar", "aria-label": ME.user.name, onclick: (e) => { e.stopPropagation(); who.hidden = !who.hidden; } }, (firstName()[0] || "D").toUpperCase()), who);
+    document.addEventListener("click", () => { panel.hidden = true; who.hidden = true; }, { once: true });
+    return h("header", { class: "topbar" }, menuBtn, search, h("div", { class: "grow" }), engSwitch(), bell, langMenu(true), avatar);
+  }
+  function engSwitch() {
+    if (!E || !ENGS || ENGS.length < 2) return null;
+    const sel = h("select", { class: "eng-switch", "aria-label": t(engWord()), onchange: () => go(`/app/e/${sel.value}/overview`) },
+      ENGS.map((e) => h("option", { value: e.id, selected: e.id === E.id }, `${e.client_name} · ${e.name}`)));
+    return sel;
+  }
   function modal(title, body) {
     const bg = h("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) bg.remove(); } }, h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title }, h("h2", {}, title), body));
     document.body.append(bg);
-    bg.querySelector("input, select, textarea, button")?.focus();
+    bg.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
     return bg;
   }
 
   // ------------------------------------------------------------ dashboard and clients
-  async function dashboard() {
-    const es = await api("GET", "/api/engagements");
-    const demoBtn = h("button", { class: "btn teal", onclick: async () => {
-      demoBtn.disabled = true; demoBtn.replaceChildren(h("span", { class: "spin" }), t("dash.demo_loading"));
-      try { const e = await api("POST", `/api/demo?lang=${LANG}`, {}); go(`/app/e/${e.id}/overview`); } catch (err) { toast(errText(err)); demoBtn.disabled = false; demoBtn.textContent = t("dash.demo"); }
-    } }, t("dash.demo"));
-    const can = ME.can.includes("create_engagement");
-    const head = h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t("dash.title")), h("p", {}, t({ sme: "dash.lead_sme", enterprise: "dash.lead_enterprise" }[ME.org.kind] || "dash.lead"))),
-      can ? h("div", { class: "row" }, demoBtn, h("button", { class: "btn ghost", onclick: newEngagement }, t(ME.org.kind === "firm" || ME.org.kind === "company" ? "dash.new" : "dash.new_close"))) : null);
-    if (!es.length) {
-      return [head, h("div", { class: "panel empty" }, h("h2", {}, t("dash.empty_t")), h("p", {}, t("dash.empty_p")), h("p", { class: "small" }, t("dash.demo_hint")))];
-    }
-    return [head, h("div", { class: "panel", style: "padding:0 20px" }, h("div", { class: "list", style: "border-top:0" }, es.map((e) =>
-      h("div", { class: "item", tabindex: "0", role: "link", onclick: () => go(`/app/e/${e.id}/overview`), onkeydown: (ev) => { if (ev.key === "Enter") go(`/app/e/${e.id}/overview`); } },
-        h("div", {}, h("b", {}, bdi(e.client_name)), h("span", { class: "small muted" }, bdi(e.name), " · ", fdate(e.period_start), " – ", fdate(e.period_end), " · ", bdi(e.ref))),
-        h("div", { class: "row", style: "justify-content:flex-end" },
-          h("span", { class: "badge" }, t("dash.docs", { n: e.documents })),
-          e.summary ? [h("span", { class: "badge" }, t("dash.findings", { n: e.summary.findings })), h("span", { class: "badge teal" }, t("dash.at_stake", { amount: money(e.summary.at_stake) }))]
-            : h("span", { class: "badge" }, t("dash.not_run")))))))];
-  }
-  async function newEngagement() {
-    const cs = await api("GET", "/api/clients");
-    if (!cs.length) { return clientForm(() => newEngagement()); }
-    const form = submitter(h("form", {},
-      field(t("eng.client"), h("select", { class: "in", name: "client_id", required: true }, cs.map((c) => h("option", { value: c.id }, c.name)))),
-      field(t("eng.name"), h("input", { class: "in", name: "name", placeholder: t("eng.name_ph") })),
-      h("div", { class: "grid2" }, field(t("eng.period_start"), h("input", { class: "in", type: "date", name: "period_start" })), field(t("eng.period_end"), h("input", { class: "in", type: "date", name: "period_end" }))),
-      h("div", { class: "row" }, h("button", { class: "btn", type: "submit" }, t("eng.create")), h("button", { class: "btn ghost", type: "button", onclick: () => m.remove() }, t("app.cancel")))), async (d) => {
-      const e = await api("POST", "/api/engagements", d); m.remove(); go(`/app/e/${e.id}/documents`);
-    });
-    const m = modal(t("eng.new_title"), form);
-  }
   function clientForm(after) {
     const form = submitter(h("form", {},
       field(t("client.name"), h("input", { class: "in", name: "name", required: true })),
@@ -400,102 +511,268 @@
     return [h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t("trail.title")), h("p", {}, t("trail.lead")))), h("div", { class: "panel" }, trailTable(r.entries, r.verify))];
   }
 
+  // ------------------------------------------------------------ engagements and the empty home
+  function sampleButton(cls) {
+    const b = h("button", { class: "btn " + (cls || "teal"), onclick: async () => {
+      b.disabled = true; b.replaceChildren(h("span", { class: "spin" }), t("dash.demo_loading"));
+      try { const e = await api("POST", `/api/demo?lang=${LANG}`, {}); ENGS = null; cur.set(e.id); go(`/app/e/${e.id}/documents`); } catch (err) { toast(errText(err)); b.disabled = false; b.textContent = t("dash.demo"); }
+    } }, t("dash.demo"));
+    return b;
+  }
+  async function emptyHome() {
+    const can = ME.can.includes("create_engagement");
+    return [welcome(null),
+      h("div", { class: "cta-band" }, icon("upload", "big"), h("div", {}, h("h2", {}, t("home2.start_t")), h("p", {}, t("home2.start_p"))),
+        can ? h("div", { class: "row" }, h("button", { class: "btn", onclick: newEngagement }, t(ME.org.kind === "firm" ? "dash.new" : "dash.new_close")), sampleButton("ghost")) : null)];
+  }
+  async function dashboard() {
+    const es = await engagementsList(true);
+    const can = ME.can.includes("create_engagement");
+    const head = h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t(engWord())), h("p", {}, t({ sme: "dash.lead_sme", enterprise: "dash.lead_enterprise" }[ME.org.kind] || "dash.lead"))),
+      can ? h("div", { class: "row" }, sampleButton(), h("button", { class: "btn ghost", onclick: newEngagement }, t(ME.org.kind === "firm" || ME.org.kind === "company" ? "dash.new" : "dash.new_close"))) : null);
+    if (!es.length) return [head, h("div", { class: "panel empty" }, h("h2", {}, t("dash.empty_t")), h("p", {}, t("dash.empty_p")), h("p", { class: "small" }, t("dash.demo_hint")))];
+    return [head, h("div", { class: "panel", style: "padding:0 20px" }, h("div", { class: "list", style: "border-top:0" }, es.map((e) =>
+      h("div", { class: "item", tabindex: "0", role: "link", onclick: () => go(`/app/e/${e.id}/overview`), onkeydown: (ev) => { if (ev.key === "Enter") go(`/app/e/${e.id}/overview`); } },
+        h("div", {}, h("b", {}, bdi(e.client_name)), h("span", { class: "small muted" }, bdi(e.name), " · ", fdate(e.period_start), " – ", fdate(e.period_end))),
+        h("div", { class: "row", style: "justify-content:flex-end" },
+          h("span", { class: "badge" }, t("dash.docs", { n: e.documents })),
+          e.summary && e.summary.findings !== null && e.summary.findings !== undefined ? [h("span", { class: "badge" }, t("dash.findings", { n: e.summary.findings })), e.summary.at_stake ? h("span", { class: "badge teal" }, t("dash.at_stake", { amount: money(e.summary.at_stake) })) : null]
+            : h("span", { class: "badge" }, e.summary ? t("dash.partly") : t("dash.not_run")))))))];
+  }
+  async function newEngagement() {
+    const cs = await api("GET", "/api/clients");
+    if (!cs.length) { return clientForm(() => newEngagement()); }
+    const form = submitter(h("form", {},
+      field(t("eng.client"), h("select", { class: "in", name: "client_id", required: true }, cs.map((c) => h("option", { value: c.id }, c.name)))),
+      field(t("eng.name"), h("input", { class: "in", name: "name", placeholder: t("eng.name_ph") })),
+      h("div", { class: "grid2" }, field(t("eng.period_start"), h("input", { class: "in", type: "date", name: "period_start" })), field(t("eng.period_end"), h("input", { class: "in", type: "date", name: "period_end" }))),
+      h("div", { class: "row" }, h("button", { class: "btn", type: "submit" }, t("eng.create")), h("button", { class: "btn ghost", type: "button", onclick: () => m.remove() }, t("app.cancel")))), async (d) => {
+      const e = await api("POST", "/api/engagements", d); m.remove(); ENGS = null; cur.set(e.id); go(`/app/e/${e.id}/documents`);
+    });
+    const m = modal(t("eng.new_title"), form);
+  }
+
   // ------------------------------------------------------------ the engagement workspace
   let E = null; // { id, eng, run, letters }
-  const TABS = ["overview", "documents", "findings", "reconciliation", "vat", "analysis", "sample", "letters", "ask", "trail"];
-  async function engagementPage(id, tab) {
+  const VIEWS = ["overview", "documents", "reconciliation", "findings", "sample", "vat", "analysis", "reports", "letters", "ask", "trail"];
+  async function engagementPage(id, view) {
     if (!E || E.id !== id) {
       const [eng, run] = await Promise.all([api("GET", `/api/engagements/${id}`), api("GET", `/api/engagements/${id}/run`)]);
       E = { id, eng, run, letters: null, chat: null };
     }
-    if (!TABS.includes(tab)) tab = "overview";
-    const e = E.eng;
-    const nF = E.run ? E.run.findings.filter((f) => f.status !== "resolved" && f.status !== "dismissed").length : 0;
-    const tabs = h("nav", { class: "tabs", "aria-label": t("tab.overview") }, TABS.filter((k) => k !== "trail" || ME.can.includes("view_audit_log")).map((k) =>
-      link(`/app/e/${id}/${k}`, [t("tab." + k), k === "findings" && E.run ? h("span", { class: "count" }, nF) : null, k === "documents" ? h("span", { class: "count" }, e.documents.length) : null], k === tab ? "on" : null)));
-    const head = h("div", { class: "eng-head" },
-      h("div", {}, h("h1", {}, bdi(e.client.name || "")), h("div", { class: "muted small" }, bdi(e.name), " · ", fdate(e.period_start), " – ", fdate(e.period_end), " · ", bdi(e.ref),
-        e.client.name === "Rimal Trading LLC" ? [" · ", h("span", { class: "badge" }, t("demo.badge"))] : null)),
-      runButton());
-    const views = { overview, documents, findings, reconciliation, vat, analysis: analysisView, sample, letters, ask, trail: engTrail };
+    cur.set(id);
+    await engagementsList();
+    if (view === "letters") view = "reports";
+    if (!VIEWS.includes(view)) view = "overview";
+    const views = { overview, documents, reconciliation, findings, sample, vat, analysis: analysisView, reports, ask, trail: engTrail };
     let body;
-    try { body = await views[tab](); } catch (err) { body = h("div", { class: "err" }, errText(err)); }
-    shell("dash", [link("/app", t("app.dashboard")), e.client.name || ""], head, tabs, body);
+    try { body = await views[view](); } catch (err) { body = h("div", { class: "err" }, errText(err)); }
+    const e = E.eng;
+    const head = view === "overview" ? null : h("div", { class: "eng-head" },
+      h("div", {}, h("h1", {}, t(VIEW_TITLE[view] || "nav2.overview")),
+        h("div", { class: "muted small" }, bdi(e.client.name || ""), " · ", bdi(e.name), " · ", fdate(e.period_start), " – ", fdate(e.period_end),
+          e.client.name === "Rimal Trading LLC" ? [" · ", h("span", { class: "badge" }, t("demo.badge"))] : null)));
+    shell(view === "sample" ? "findings" : view === "trail" ? "audit" : view, t(VIEW_TITLE[view] || "nav2.overview"), head, body);
   }
-  function runButton() {
+  const VIEW_TITLE = { overview: "nav2.overview", documents: "nav2.records", reconciliation: "nav2.reconcile", findings: "nav2.audit", sample: "tab.sample",
+    vat: "nav2.vat", analysis: "nav2.analysis", reports: "nav2.reports", ask: "nav2.ask", trail: "tab.trail" };
+
+  // The person decides what the agent does. Each task runs only the tools it needs.
+  const TASKS = [["reconcile", "reconcile", "reconciliation"], ["audit", "shield", "findings"], ["vat", "vat", "vat"], ["analyse", "chart", "analysis"]];
+  const done = (k) => !!(E && E.run && (E.run.done || ["reconcile", "vat", "analysis", "findings", "sample"]).includes(k));
+  const TASK_NEEDS = { reconcile: "reconcile", audit: "findings", vat: "vat", analyse: "analysis" };
+  async function runTask(task, btn, stay) {
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.replaceChildren(h("span", { class: "spin" }), t("task.running")); }
+    try {
+      E.run = await api("POST", `/api/engagements/${E.id}/run`, { task }); E.justRan = true; ENGS = null;
+      const target = { reconcile: "reconciliation", audit: "findings", vat: "vat", analyse: "analysis", all: "overview" }[task];
+      go(`/app/e/${E.id}/${stay ? location.pathname.split("/")[4] || "overview" : target}`);
+    } catch (err) { toast(errText(err)); if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; } }
+  }
+  function taskButton(task, cls, label) {
     if (!ME.can.includes("run_analysis")) return null;
-    const b = h("button", { class: "btn teal", onclick: async () => {
-      b.disabled = true; b.replaceChildren(h("span", { class: "spin" }), t("ov.running"));
-      try { E.run = await api("POST", `/api/engagements/${E.id}/run`, {}); E.justRan = true; go(`/app/e/${E.id}/overview`); }
-      catch (err) { toast(errText(err)); b.disabled = false; b.textContent = t("ov.run"); }
-    } }, E.run ? t("ov.rerun") : t("ov.run"));
-    if (!E.eng.documents.length) b.disabled = true;
+    const b = h("button", { class: "btn " + (cls || ""), disabled: !E.eng.documents.length, onclick: () => runTask(task, b) },
+      label || t((done(TASK_NEEDS[task]) ? "task.again_" : "task.do_") + task));
     return b;
   }
+  function taskBar(compact) {
+    if (!ME.can.includes("run_analysis")) return null;
+    if (!E.eng.documents.length) return h("div", { class: "panel tasks" }, h("h2", {}, t("task.title")), h("p", { class: "muted small" }, t("task.need_docs")),
+      link(`/app/e/${E.id}/documents`, [icon("upload"), " ", t("task.upload")], "btn"));
+    return h("div", { class: "panel tasks" + (compact ? " compact" : "") },
+      h("div", { class: "tasks-head" }, h("div", {}, h("h2", {}, t("task.title")), h("p", { class: "muted small" }, t("task.lead"))),
+        taskButton("all", "teal", t("task.do_all"))),
+      h("div", { class: "task-grid" }, TASKS.map(([k, ic, view]) => {
+        const ok = done(TASK_NEEDS[k]);
+        return h("div", { class: "task" + (ok ? " ok" : "") }, h("span", { class: "task-ic" }, icon(ic)),
+          h("div", {}, h("b", {}, t("task.name_" + k)), h("span", { class: "small muted" }, ok ? t("task.done") : t("task.desc_" + k))),
+          h("div", { class: "row" }, ok ? link(`/app/e/${E.id}/${view}`, t("task.view"), "btn ghost small") : null, taskButton(k, ok ? "ghost small" : "small")));
+      })));
+  }
+  function needTask(task) {
+    return [h("div", { class: "panel empty need" }, icon(TASKS.find((x) => x[0] === task)[1], "big"), h("h2", {}, t("task.need_t_" + task)), h("p", { class: "muted" }, t("task.desc_" + task)),
+      E.eng.documents.length ? taskButton(task, "teal") : link(`/app/e/${E.id}/documents`, t("task.upload"), "btn"))];
+  }
+
   const traceText = (s) => (s.summary ? t(s.summary.code, Object.fromEntries(Object.entries(s.summary.params || {}).map(([k, v]) =>
-    [k, Array.isArray(v) ? v.map((x) => (L["kind." + x] ? t("kind." + x) : x)).join(", ") : (k === "intent" ? v : v)]))) : "");
+    [k, Array.isArray(v) ? v.map((x) => (L["kind." + x] ? t("kind." + x) : x)).join(", ") : v]))) : "");
   function traceList(steps, live) {
     return h("ol", { class: "trace" + (live ? " live" : "") }, steps.map((s, i) => h("li", { style: live ? `animation-delay:${i * 110}ms` : null },
       h("span", { class: "st " + s.status, "aria-hidden": "true" }, s.status === "done" ? "✓" : "!"),
       h("div", {}, h("b", {}, t("tool." + s.tool)), h("span", { class: "muted small" }, traceText(s))),
       h("span", { class: "ms" }, `${s.ms} ms`))));
   }
-  function kpis(S) {
-    return h("div", { class: "kpis" },
-      h("div", { class: "kpi" }, h("span", {}, t("ov.findings")), h("b", {}, S.findings), h("small", {}, `${S.high} ${t("sev.high")} · ${S.medium} ${t("sev.medium")} · ${S.low} ${t("sev.low")}`)),
-      h("div", { class: "kpi" }, h("span", {}, t("ov.at_stake")), h("b", {}, bdi(money(S.at_stake)))),
-      h("div", { class: "kpi" }, h("span", {}, t("ov.recoverable")), h("b", { class: "pos" }, bdi(money(S.recoverable)))),
-      h("div", { class: "kpi" }, h("span", {}, t("ov.vat_payable")), h("b", {}, bdi(money(S.vat_payable || 0)))));
-  }
   function findingTitle(f) { return f.text ? f.text.title : f.type; }
 
-  async function overview() {
-    const R = E.run;
-    if (!R) {
-      return h("div", { class: "panel empty" }, h("p", {}, E.eng.documents.length ? t("ov.ready", { n: E.eng.documents.length }) : t("ov.no_docs")),
-        E.eng.documents.length ? runButton() : link(`/app/e/${E.id}/documents`, t("tab.documents"), "btn"));
+  function welcome(S) {
+    let line;
+    if (!S) line = t("home2.line_empty");
+    else if (S.findings === null || S.findings === undefined) line = S.exceptions ? t("home2.line_recon", { n: S.exceptions }) : t("home2.line_ready");
+    else if (S.high) line = t("home2.line_high", { n: S.high });
+    else line = t("home2.line_good");
+    const svg = svgEl("svg", { class: "swoosh", viewBox: "0 0 600 160", "aria-hidden": "true" },
+      svgEl("defs", {}, svgEl("linearGradient", { id: "sw", x1: "0", x2: "1" }, svgEl("stop", { offset: "0", "stop-color": "#2457f5", "stop-opacity": "0" }), svgEl("stop", { offset: "1", "stop-color": "#3fe0c5" }))),
+      svgEl("path", { d: "M10 150 C 200 120, 380 70, 560 30", stroke: "url(#sw)", "stroke-width": "14", fill: "none", "stroke-linecap": "round" }),
+      svgEl("path", { d: "M560 6 l6 18 18 6 -18 6 -6 18 -6 -18 -18 -6 18 -6z", fill: "#ffffff" }));
+    return h("section", { class: "welcome" }, svg,
+      h("div", {}, h("h1", {}, t("home2.welcome"), " ", h("span", {}, firstName()), "!"), h("p", {}, line)),
+      h("p", { class: "motto" }, t("home2.motto")));
+  }
+  function spark(values, color) {
+    const v = values.map(Number).filter((x) => !isNaN(x));
+    if (v.length < 2) return null;
+    const W = 120, H = 36, min = Math.min(...v), max = Math.max(...v), span = max - min || 1;
+    const pts = v.map((x, i) => [(i / (v.length - 1)) * W, H - 4 - ((x - min) / span) * (H - 8)]);
+    const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    return svgEl("svg", { class: "spark", viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true", preserveAspectRatio: "none" },
+      svgEl("path", { d: d + ` L${W} ${H} L0 ${H}Z`, fill: color, opacity: ".12" }), svgEl("path", { d, stroke: color, "stroke-width": "2", fill: "none", "stroke-linecap": "round" }));
+  }
+  function kcard(ic, tone, label, value, sub, sp, href) {
+    const c = h(href ? "a" : "div", { class: "kcard", href: href || null, "data-link": href ? "" : null }, h("span", { class: "kic " + tone }, icon(ic)),
+      h("div", { class: "kbody" }, h("span", { class: "klabel" }, label), h("b", { class: "kval" }, value), sub ? h("span", { class: "ksub" }, sub) : null), sp);
+    return c;
+  }
+  function balanceChart(series) {
+    const pts = series.map((p) => ({ d: p.date, v: Number(p.balance) }));
+    if (pts.length < 2) return h("p", { class: "muted small" }, t("home2.no_balance"));
+    const W = 720, H = 260, L0 = 64, R0 = 16, T0 = 16, B0 = 36;
+    const rtl = LANG === "ar";
+    let min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v));
+    const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, max - min || max)))) ;
+    min = Math.floor(min / step) * step; max = Math.ceil(max / step) * step; if (max === min) max = min + step;
+    const xs = (i) => { const x = L0 + (i / (pts.length - 1)) * (W - L0 - R0); return rtl ? W - x + L0 - R0 : x; };
+    const ys = (v) => T0 + (1 - (v - min) / (max - min)) * (H - T0 - B0);
+    const g = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "linechart", role: "img", "aria-label": t("home2.chart_t"), direction: "ltr" });
+    g.append(svgEl("defs", {}, svgEl("linearGradient", { id: "fillb", x1: "0", y1: "0", x2: "0", y2: "1" }, svgEl("stop", { offset: "0", "stop-color": "#2457f5", "stop-opacity": ".22" }), svgEl("stop", { offset: "1", "stop-color": "#2457f5", "stop-opacity": "0" }))));
+    for (let k = 0; k <= 4; k++) {
+      const v = min + ((max - min) * k) / 4, y = ys(v);
+      g.append(svgEl("line", { x1: L0, x2: W - R0, y1: y, y2: y, stroke: "#e2e7f1" }));
+      g.append(svgEl("text", { x: rtl ? W - 8 : 8, y: y + 4, "font-size": 11, fill: "#5a6687", "text-anchor": rtl ? "end" : "start" }, (v >= 1000 ? Math.round(v / 1000) + "k" : Math.round(v))));
     }
-    const live = E.justRan; E.justRan = false;
-    const S = R.summary;
-    await ensureTexts();
-    const top = R.findings.slice(0, 5);
-    return [kpis(S), nextSteps(R),
-      h("div", { class: "cols" },
-        h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.trace_title")), h("p", { class: "small muted" }, t("ov.last_run", { when: when(R.at) })), traceList(R.trace, live)),
-          h("div", { class: "panel" }, h("h2", {}, t("ov.top_title")), h("div", { class: "flist", style: "border:0" }, top.map((f) => findingRow(f, null))),
-            h("p", { style: "margin:12px 0 0" }, link(`/app/e/${E.id}/findings`, [t("ov.see_all"), " ", h("span", { class: "flip" }, "→")])))),
-        h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.checks_title")),
-          h("p", { class: S.checks_passed ? "ok" : "err" }, S.checks_passed ? t("ov.checks_ok") : t("ov.checks_bad")),
-          h("ul", { class: "checks" }, R.checks.map((c) => h("li", {}, h("span", { class: c.ok ? "y" : "n" }, c.ok ? "✓" : "✗"), t(c.code))))),
-          ME.can.includes("export") ? h("div", { class: "panel" }, h("h2", {}, t("ov.exports")), h("div", { style: "display:grid;gap:8px" },
-            h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/report.pdf?lang=${LANG}` }, t("ov.report_pdf")),
-            h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/report.html?lang=${LANG}`, target: "_blank", rel: "noopener" }, t("ov.report_view")),
-            h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/workpapers.xlsx?lang=${LANG}` }, t("ov.workpapers")))) : null))];
+    const d = pts.map((p, i) => (i ? "L" : "M") + xs(i).toFixed(1) + " " + ys(p.v).toFixed(1)).join(" ");
+    g.append(svgEl("path", { d: d + ` L${xs(pts.length - 1)} ${H - B0} L${xs(0)} ${H - B0}Z`, fill: "url(#fillb)" }));
+    g.append(svgEl("path", { d, stroke: "#2457f5", "stroke-width": "2.5", fill: "none", "stroke-linejoin": "round" }));
+    const ticks = [0, Math.floor((pts.length - 1) / 3), Math.floor((2 * (pts.length - 1)) / 3), pts.length - 1];
+    const lastI = pts.length - 1;
+    [...new Set(ticks)].forEach((i) => g.append(svgEl("text", { x: xs(i), y: H - 12, "font-size": 11, fill: "#5a6687",
+      "text-anchor": i === 0 ? (rtl ? "end" : "start") : i === lastI ? (rtl ? "start" : "end") : "middle" }, fdate(pts[i].d).split(" ").slice(0, 2).join(" "))));
+    const dot = svgEl("circle", { r: 5, fill: "#fff", stroke: "#2457f5", "stroke-width": 2.5, cx: xs(pts.length - 1), cy: ys(pts[pts.length - 1].v) });
+    const vline = svgEl("line", { stroke: "#8a94ad", "stroke-dasharray": "3 3", y1: T0, y2: H - B0, x1: xs(pts.length - 1), x2: xs(pts.length - 1) });
+    g.append(vline, dot);
+    const tip = h("div", { class: "tip" }, h("b", {}, bdi(money(pts[pts.length - 1].v))), h("span", {}, fdate(pts[pts.length - 1].d)));
+    const wrap = h("div", { class: "chart-wrap" }, g, tip);
+    const place = (i) => {
+      const x = xs(i), y = ys(pts[i].v);
+      dot.setAttribute("cx", x); dot.setAttribute("cy", y); vline.setAttribute("x1", x); vline.setAttribute("x2", x);
+      tip.replaceChildren(h("b", {}, bdi(money(pts[i].v))), h("span", {}, fdate(pts[i].d)));
+      const pct = (x / W) * 100;
+      tip.style.cssText = `left:${Math.min(86, Math.max(14, pct))}%;top:${(y / H) * 100}%`;
+    };
+    const pick = (clientX) => { const r = g.getBoundingClientRect(); let fx = ((clientX - r.left) / r.width) * W; let best = 0, bd = 1e9; pts.forEach((_, i) => { const dd = Math.abs(xs(i) - fx); if (dd < bd) { bd = dd; best = i; } }); place(best); };
+    g.addEventListener("pointermove", (e) => pick(e.clientX));
+    setTimeout(() => place(pts.length - 1), 0);
+    return wrap;
+  }
+  const ACT_ICON = { engagement_created: ["folder", "info"], agent_asked: ["ask", "violet"], task_reconcile: ["reconcile", "good"], task_vat: ["vat", "info"], task_audit: ["shield", "violet"], task_analyse: ["chart", "info"], task_all: ["sparkle", "good"],
+    analysis_run: ["sparkle", "good"], document_uploaded: ["upload", "info"], letter_drafted: ["mail", "violet"], letter_approved: ["check", "good"], report_exported: ["reports", "violet"] };
+  async function recentActivity() {
+    let r;
+    try { r = await api("GET", `/api/engagements/${E.id}/audit`); } catch { return null; }
+    const items = r.entries.slice(0, 5);
+    return h("div", { class: "panel activity" }, h("div", { class: "panel-head" }, h("h2", {}, icon("clock"), t("home2.activity")),
+        ME.can.includes("view_audit_log") ? link(`/app/e/${E.id}/trail`, [t("home2.view_all"), " ", h("span", { class: "flip" }, "→")], "small") : null),
+      items.length ? h("ul", {}, items.map((x) => {
+        const [ic, tone] = ACT_ICON[x.action] || ["info", "info"];
+        return h("li", {}, h("span", { class: "kic sm " + tone }, icon(ic)), h("div", {}, h("b", {}, t("act." + x.action)),
+          h("span", { class: "small muted" }, x.detail.file ? [bdi(x.detail.file), " · "] : null, when(x.at))));
+      })) : h("p", { class: "muted small" }, t("home2.no_activity")));
   }
 
+  async function overview() {
+    const R = E.run, S = R ? R.summary : null;
+    const live = E.justRan; E.justRan = false;
+    if (R) await ensureTexts();
+    const series = (S && S.balance_series) || [];
+    const bal = S && S.bank_closing;
+    const recon = S && S.bank_matched !== null && S.bank_matched !== undefined && S.bank_lines ? Math.round((S.bank_matched / S.bank_lines) * 100) : null;
+    const letters = E.letters || (E.letters = await api("GET", `/api/engagements/${E.id}/letters`).catch(() => []));
+    const cards = h("div", { class: "kgrid" },
+      kcard("wallet", "blue", t("home2.k_balance"), bal ? bdi(money(bal)) : "—", bal && series.length ? t("home2.k_balance_sub", { date: fdate(series[series.length - 1].date) }) : t("home2.k_balance_none"),
+        null, `/app/e/${E.id}/analysis`),
+      kcard("check", "teal", t("home2.k_recon"), recon === null ? "—" : `${recon}%`,
+        recon === null ? t("home2.k_recon_none") : t("home2.k_recon_sub", { m: S.bank_matched, n: S.bank_lines }), null, `/app/e/${E.id}/reconciliation`),
+      kcard("shield", "violet", t("home2.k_issues"), S && S.findings !== null && S.findings !== undefined ? S.findings : "—",
+        S && S.findings !== null && S.findings !== undefined ? t("home2.k_issues_sub", { n: S.high, amount: money(S.at_stake) }) : t("home2.k_issues_none"), null, `/app/e/${E.id}/findings`),
+      kcard("reports", "green", t("home2.k_reports"), String((S && S.findings !== null && S.findings !== undefined ? 3 : 0) + letters.length),
+        t("home2.k_reports_sub", { n: letters.length }), null, `/app/e/${E.id}/reports`));
+    const chart = h("div", { class: "panel chart-panel" }, h("div", { class: "panel-head" }, h("h2", {}, icon("chart"), t("home2.chart_t")),
+      h("span", { class: "chip" }, fdate(E.eng.period_start), " – ", fdate(E.eng.period_end))), balanceChart(series));
+    const act = await recentActivity();
+    const out = [welcome(S), cards, h("div", { class: "dash-cols" }, chart, act), taskBar()];
+    if (R) {
+      out.push(nextSteps(R));
+      out.push(h("div", { class: "cols" },
+        h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.trace_title")), h("p", { class: "small muted" }, t("ov.last_run", { when: when(R.at) }), R.task ? [" · ", t("task.name_" + R.task)] : null), traceList(R.trace, live)),
+          R.findings.length ? h("div", { class: "panel" }, h("h2", {}, t("ov.top_title")), h("div", { class: "flist", style: "border:0" }, R.findings.slice(0, 5).map((f) => findingRow(f, null))),
+            h("p", { style: "margin:12px 0 0" }, link(`/app/e/${E.id}/findings`, [t("ov.see_all"), " ", h("span", { class: "flip" }, "→")]))) : null),
+        h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.checks_title")),
+          h("p", { class: S.checks_passed ? "ok" : "err" }, S.checks_passed ? t("ov.checks_ok") : t("ov.checks_bad")),
+          h("ul", { class: "checks" }, R.checks.map((c) => h("li", {}, h("span", { class: c.ok ? "y" : "n" }, c.ok ? "✓" : "✗"), t(c.code))))))));
+    }
+    out.push(h("div", { class: "cta-band" }, icon("upload", "big"), h("div", {}, h("h2", {}, t("home2.cta_t")), h("p", {}, t("home2.cta_p"))),
+      link(`/app/e/${E.id}/documents`, [t("home2.cta_btn"), " ", h("span", { class: "flip" }, "→")], "btn")));
+    return out;
+  }
+
+  function actionText(a) {
+    if (a.type === "fix_checks") return t("next.fix_checks", { n: a.n });
+    if (a.type === "request_document") return t("next.request_document", { kind: t("kind." + a.kind) });
+    if (a.type === "review_high") return t("next.review_high", { n: a.n });
+    if (a.type === "review_vat") return t("next.review_vat", { n: a.n });
+    if (a.type === "draft_letter") return t("next.draft_letter", { letter: t("letter." + a.letter), party: a.party || t("agent.the_provider"), amount: money(a.amount) });
+    if (a.type === "run_task") return t("next.run_" + a.task);
+    return "";
+  }
+  async function doAction(a, btn) {
+    if (a.type === "request_document") return go(`/app/e/${E.id}/documents`);
+    if (a.type === "review_high") return go(`/app/e/${E.id}/findings?filter=high`);
+    if (a.type === "review_vat") return go(`/app/e/${E.id}/vat`);
+    if (a.type === "run_task") return runTask(a.task, btn);
+    if (a.type === "draft_letter") {
+      if (btn) btn.disabled = true;
+      try { const L2 = await api("POST", `/api/engagements/${E.id}/letters`, { finding: a.finding, lang: LANG }); E.letters = null; go(`/app/e/${E.id}/letters?l=${L2.id}`); }
+      catch (err) { toast(errText(err)); if (btn) btn.disabled = false; }
+    }
+  }
   function nextSteps(R) {
     if (!R.actions || !R.actions.length) return null;
-    const btn = (label, fn) => h("button", { class: "btn ghost small", onclick: fn }, label);
-    const row = (a) => {
-      let text, action = null;
-      if (a.type === "fix_checks") text = t("next.fix_checks", { n: a.n });
-      else if (a.type === "request_document") { text = t("next.request_document", { kind: t("kind." + a.kind) }); if (ME.can.includes("upload")) action = btn(t("next.upload"), () => go(`/app/e/${E.id}/documents`)); }
-      else if (a.type === "review_high") { text = t("next.review_high", { n: a.n }); action = btn(t("next.review"), () => go(`/app/e/${E.id}/findings?filter=high`)); }
-      else if (a.type === "review_vat") { text = t("next.review_vat", { n: a.n }); action = btn(t("next.open"), () => go(`/app/e/${E.id}/vat`)); }
-      else if (a.type === "draft_letter") {
-        text = t("next.draft_letter", { letter: t("letter." + a.letter), party: a.party || t("agent.the_provider"), amount: money(a.amount) });
-        if (ME.can.includes("draft_letters")) {
-          const b = btn(t("next.draft"), async () => {
-            b.disabled = true;
-            try { const L2 = await api("POST", `/api/engagements/${E.id}/letters`, { finding: a.finding, lang: LANG }); E.letters = null; go(`/app/e/${E.id}/letters?l=${L2.id}`); }
-            catch (err) { toast(errText(err)); b.disabled = false; }
-          });
-          action = b;
-        }
-      } else return null;
-      return h("li", {}, h("span", {}, text), action);
-    };
-    return h("div", { class: "panel next" }, h("h2", {}, t("next.title")), h("p", { class: "small muted" }, t("next.lead")), h("ul", {}, R.actions.map(row)));
+    const label = { request_document: "next.upload", review_high: "next.review", review_vat: "next.open", draft_letter: "next.draft", run_task: "next.run" };
+    const allowed = (a) => (a.type === "draft_letter" ? ME.can.includes("draft_letters") : a.type === "run_task" ? ME.can.includes("run_analysis") : a.type === "request_document" ? ME.can.includes("upload") : true);
+    return h("div", { class: "panel next" }, h("h2", {}, icon("sparkle", "spark-ink"), t("next.title")), h("p", { class: "small muted" }, t("next.lead")),
+      h("ul", {}, R.actions.map((a) => {
+        const b = label[a.type] && allowed(a) ? h("button", { class: "btn ghost small", onclick: () => doAction(a, b) }, t(label[a.type])) : null;
+        return h("li", {}, h("span", {}, actionText(a)), b);
+      })));
   }
 
   // ------------------------------------------------------------ setup after sign-up
@@ -547,13 +824,14 @@
         h("p", { class: "will" }, t("setup.will_" + k)), nav(() => { d.goals = [...goals.querySelectorAll("input:checked")].map((i) => i.value); S.step = 2; setupPage(); }, fin));
     }
     root.replaceChildren(topNav(null), h("main", { id: "main", class: "auth" }, card));
-    card.querySelector("input, button.kind")?.focus();
+    card.querySelector("input, button.kind")?.focus({ preventScroll: true });
   }
 
   // Finding words are built here from the same templates the server uses.
-  async function ensureTexts() {
-    if (!E.run) return;
-    for (const f of E.run.findings) f.text = findingText(f);
+  async function ensureTexts() { ensureTextsSync(); }
+  function ensureTextsSync() {
+    if (!E || !E.run) return;
+    for (const f of E.run.findings) if (!f.text || f.text.lang !== LANG) f.text = { ...findingText(f), lang: LANG };
   }
   function fparams(f) {
     const x = f.facts || {};
@@ -594,7 +872,7 @@
   }
 
   async function findings() {
-    if (!E.run) return h("div", { class: "panel empty" }, h("p", {}, t("err.no_run")), runButton());
+    if (!done("findings")) return needTask("audit");
     await ensureTexts();
     const fs = E.run.findings;
     const filter = params().get("filter") || "all";
@@ -605,7 +883,7 @@
     const f = fs.find((x) => x.id === sel);
     const filters = h("div", { class: "filters", role: "group" }, ["all", "open", "high", "vat", "letters"].map((k) =>
       h("button", { "aria-pressed": String(k === filter), onclick: () => go(`/app/e/${E.id}/findings?filter=${k}`) }, t("fd.filter_" + k))));
-    return [filters, h("div", { class: "fsplit" },
+    return [auditTabs("findings"), filters, h("div", { class: "fsplit" },
       h("div", { class: "flist" }, shown.length ? shown.map((x) => findingRow(x, sel, () => go(`/app/e/${E.id}/findings?filter=${filter}&f=${x.id}`))) : h("p", { class: "empty" }, t("fd.empty"))),
       f ? findingDetail(f) : h("div"))];
   }
@@ -672,7 +950,7 @@
     const drop = can ? h("div", { class: "drop", ondragover: (e) => { e.preventDefault(); drop.classList.add("over"); }, ondragleave: () => drop.classList.remove("over"),
       ondrop: (e) => { e.preventDefault(); drop.classList.remove("over"); send([...e.dataTransfer.files]); } },
       h("b", {}, t("doc.drop")), h("p", { class: "muted small" }, t("doc.drop_hint")), h("label", { class: "btn" }, input, t("doc.choose")), log) : null;
-    return [drop, h("div", { class: "panel", style: "margin-top:18px" }, docs.length ? docs.map((d) => h("div", { class: "doc" },
+    return [drop, docs.length ? taskBar(true) : null, h("div", { class: "panel", style: "margin-top:18px" }, docs.length ? docs.map((d) => h("div", { class: "doc" },
       h("div", {}, h("div", { class: "name" }, bdi(d.filename)),
         h("div", { class: "row", style: "margin-top:6px;gap:6px" }, d.parts.map((p) => h("span", { class: "badge " + (p.kind === "unknown" ? "" : "teal") },
           `${t("kind." + p.kind)} · ${t("doc.rows", { n: p.rows })} · ${t("doc.confidence", { n: Math.round(p.confidence * 100) })}`))),
@@ -699,7 +977,7 @@
     return h("span", { class: "stat " + cls }, label);
   }
   async function reconciliation() {
-    if (!E.run) return h("div", { class: "panel empty" }, h("p", {}, t("err.no_run")), runButton());
+    if (!done("reconcile")) return needTask("reconcile");
     const ix = await records();
     const R = E.run.recon;
     const out = [];
@@ -748,7 +1026,7 @@
 
   // ------------------------------------------------------------ VAT
   async function vat() {
-    if (!E.run) return h("div", { class: "panel empty" }, h("p", {}, t("err.no_run")), runButton());
+    if (!done("vat")) return needTask("vat");
     const V = E.run.vat, r = V.return;
     const boxes = ["1a", "1b", "1c", "1d", "1e", "1f", "1g", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"];
     const vs = { ok: "good", info: "info", needs_evidence: "info", review: "warn", error: "bad" };
@@ -803,7 +1081,7 @@
       })());
   }
   async function analysisView() {
-    if (!E.run) return h("div", { class: "panel empty" }, h("p", {}, t("err.no_run")), runButton());
+    if (!done("analysis")) return needTask("analyse");
     const A = E.run.analysis;
     if (A.empty) return h("div", { class: "panel" }, t("agent.no_cash"));
     const c = A.cash, fc = A.forecast, ind = A.indicators;
@@ -840,18 +1118,33 @@
   }
 
   // ------------------------------------------------------------ audit sample
+  function auditTabs(on) {
+    return h("div", { class: "subtabs" }, link(`/app/e/${E.id}/findings`, t("fd.title_short"), on === "findings" ? "on" : null),
+      link(`/app/e/${E.id}/sample`, t("tab.sample"), on === "sample" ? "on" : null), taskButton("audit", "ghost small"));
+  }
   async function sample() {
-    if (!E.run) return h("div", { class: "panel empty" }, h("p", {}, t("err.no_run")), runButton());
+    if (!done("sample")) return needTask("audit");
     const S = E.run.sample;
-    return h("div", { class: "panel" }, h("h2", {}, t("smp.title")), h("p", { class: "muted" }, t("smp.lead")),
+    return [auditTabs("sample"), h("div", { class: "panel" }, h("h2", {}, t("smp.title")), h("p", { class: "muted" }, t("smp.lead")),
       h("p", {}, h("b", {}, t("smp.summary", { n: S.sample_size, population: S.population, coverage: S.coverage }))),
       h("div", { class: "scroll" }, h("table", { class: "t" }, h("tr", {}, h("th", {}, t("rec.col_date")), h("th", {}, t("rec.col_ref")), h("th", {}, t("rec.col_desc")), h("th", { class: "n" }, t("fd.amount")),
         h("th", { class: "n" }, t("smp.score")), h("th", {}, t("smp.why"))),
         S.items.map((i) => h("tr", {}, h("td", {}, fdate(i.date)), h("td", {}, bdi(i.reference)), h("td", {}, bdi(i.description)), amt(i.amount), h("td", { class: "n" }, i.score),
-          h("td", { class: "small" }, i.why.map((w) => t("why." + w.code)).join(" · ")))))));
+          h("td", { class: "small" }, i.why.map((w) => t("why." + w.code)).join(" · ")))))))];
   }
 
   // ------------------------------------------------------------ letters
+  async function reports() {
+    if (params().get("l")) return letters();
+    const audited = done("findings");
+    const exp = ME.can.includes("export") ? h("div", { class: "panel" }, h("h2", {}, t("ov.exports")),
+      audited ? h("div", { class: "export-grid" },
+        h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/report.pdf?lang=${LANG}` }, icon("reports"), t("ov.report_pdf")),
+        h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/report.html?lang=${LANG}`, target: "_blank", rel: "noopener" }, icon("docs"), t("ov.report_view")),
+        h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/workpapers.xlsx?lang=${LANG}` }, icon("chart"), t("ov.workpapers")))
+        : [h("p", { class: "muted small" }, t("rep2.need_audit")), taskButton("audit", "small")]) : null;
+    return [exp, ...(await letters())];
+  }
   async function letters() {
     if (!E.letters) E.letters = await api("GET", `/api/engagements/${E.id}/letters`);
     const lid = params().get("l");
@@ -904,7 +1197,7 @@
           const n = await api("POST", `/api/engagements/${E.id}/letters`, { finding: Lt.finding, lang: k }); E.letters = null; go(`/app/e/${E.id}/letters?l=${n.id}`);
         } }, LANGS[k])))] : null,
       h("p", { class: "tiny muted", style: "margin-top:14px" }, t("let.never_sent")));
-    return [h("p", {}, link(`/app/e/${E.id}/letters`, [h("span", { class: "flip" }, "←"), " ", t("let.title")])), gaps, h("div", { class: "letter-edit" }, paper, actions)];
+    return [h("p", {}, link(`/app/e/${E.id}/reports`, [h("span", { class: "flip" }, "←"), " ", t("nav2.reports")])), gaps, h("div", { class: "letter-edit" }, paper, actions)];
   }
 
   // ------------------------------------------------------------ ask the agent
@@ -919,7 +1212,9 @@
       return h("div", { class: "msg bot", dir: "auto" }, m.text,
         m.by === "model" ? h("div", { class: "tiny muted", style: "margin-top:6px" }, t("ask.by_model")) : null,
         m.note ? h("div", { class: "note" }, m.note) : null,
-        acts.length ? h("div", { class: "acts" }, acts) : null,
+        m.actions && m.actions.some((a) => a.type === "run_task") && ME.can.includes("run_analysis") ? h("div", { class: "acts" },
+        m.actions.filter((a) => a.type === "run_task").map((a) => { const b = h("button", { class: "btn teal small", onclick: () => runTask(a.task, b, true) }, t("task.do_" + a.task)); return b; })) : null,
+      acts.filter(Boolean).length ? h("div", { class: "acts" }, acts) : null,
         m.trace && m.trace.length ? h("details", {}, h("summary", {}, `${t("ask.steps")} (${m.trace.length})`), traceList(m.trace)) : null);
     };
     E.chat.forEach((m) => msgs.append(renderMsg(m)));
@@ -928,10 +1223,11 @@
     const btn = h("button", { class: "btn", type: "submit" }, t("ask.send"));
     const send = async (q) => {
       if (!q.trim()) return;
+      box.querySelector(".chat-empty")?.remove();
       msgs.append(renderMsg({ role: "user", text: q }));
       const wait = h("div", { class: "msg bot muted" }, h("span", { class: "spin dark" }), " ", t("ask.thinking"));
       msgs.append(wait); input.value = ""; btn.disabled = true;
-      wait.scrollIntoView({ block: "end", behavior: "smooth" });
+      msgs.scrollTop = msgs.scrollHeight;
       try {
         const a = await api("POST", `/api/engagements/${E.id}/ask`, { question: q, lang: LANG });
         const m = { role: "assistant", ...a };
@@ -939,13 +1235,16 @@
         E.chat.push({ role: "user", text: q }, m);
         if (a.letter_id) E.letters = null;
       } catch (err) { wait.replaceWith(h("div", { class: "msg bot", dir: "auto" }, errText(err))); }
-      btn.disabled = false; input.focus();
+      btn.disabled = false; msgs.scrollTop = msgs.scrollHeight;
     };
     const form = h("form", { class: "askbox", onsubmit: (e) => { e.preventDefault(); send(input.value); } }, input, btn);
     const sugs = h("div", { class: "sugs" }, [1, 2, 3, 4, 5, 6].map((i) => h("button", { type: "button", onclick: () => send(t(`ask.suggest${i}`)) }, t(`ask.suggest${i}`))));
-    setTimeout(() => { input.focus(); msgs.lastElementChild?.scrollIntoView({ block: "end" }); }, 50);
-    return h("div", { class: "ask-wrap" }, h("div", {}, h("h1", { style: "font-size:22px" }, t("ask.title")), h("p", { class: "muted" }, t("ask.lead"))),
-      E.run ? null : h("div", { class: "err" }, t("agent.no_run")), msgs, sugs, form);
+    const box = h("div", { class: "chatbox" }, msgs.childElementCount ? null : h("div", { class: "chat-empty" }, icon("sparkle", "big"), h("p", {}, t("ask.empty"))), msgs, sugs, form);
+    // Only the conversation scrolls; the page itself never moves on its own.
+    setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; if (E.autoAsk) { const q = E.autoAsk; E.autoAsk = ""; send(q); } }, 30);
+    return h("div", { class: "ask-wrap" }, h("p", { class: "muted", style: "margin:0" }, t("ask.lead")),
+      E.run ? null : h("div", { class: "panel tasks compact" }, h("p", { style: "margin:0" }, t("agent.no_run")), h("div", { class: "row", style: "margin-top:10px" }, TASKS.map(([k]) => taskButton(k, "small")))),
+      box);
   }
 
   async function engTrail() {

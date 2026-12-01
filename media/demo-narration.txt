@@ -2,7 +2,7 @@ This is Dirhami, an AI agent for finance teams and auditors in the UAE. It reads
 
 Rimal Trading, a Dubai company, sends its October records: a bank statement, a general ledger, sales and purchase registers, three invoices and a card payment report. Dirhami recognises each file from its contents.
 
-One click, and the agent plans its work. It reads, reconciles, checks VAT and detects findings, then checks every result a second way. All six checks pass.
+You choose the task: reconcile, audit, check VAT, or everything. The agent plans its work, runs only the tools it needs, and checks every result a second way. All six checks pass.
 
 Fifteen findings, ranked by risk. Marina Bay Contracting paid forty two thousand dirhams against a fifty thousand dirham invoice. Dirhami shows why, with the exact invoice row and the bank receipt behind it.
 
