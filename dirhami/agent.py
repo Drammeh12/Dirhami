@@ -93,6 +93,9 @@ def analyse_engagement(ctx: dict) -> dict:
     records, docs, org = ctx["records"], ctx["documents"], ctx.get("org", {})
     period_end = date.fromisoformat(ctx["period_end"]) if ctx.get("period_end") else None
     tr = Trace()
+    kinds = {k for x in docs for k in x.get("kinds", [])}
+    tr.step("plan_work", lambda: plan_work(kinds), lambda P: {"code": "trace.plan_work_missing" if P["missing"] else "trace.plan_work",
+            "params": {"n": len(P["possible"]), "missing": P["missing"]}})
     tr.step("read_documents", lambda: docs, lambda d: {"code": "trace.read_documents",
             "params": {"n": len(d), "kinds": sorted({k for x in d for k in x.get("kinds", [])})}})
     tr.step("normalise_records", lambda: records, lambda r: {"code": "trace.normalise_records",
@@ -112,6 +115,8 @@ def analyse_engagement(ctx: dict) -> dict:
                      "params": {"passed": sum(1 for x in c if x["ok"]), "total": len(c)}}) or []
     S = tr.step("risk_sample", lambda: F.sample(records, fs, 8), lambda S: {"code": "trace.risk_sample",
                 "params": {"n": S.get("sample_size", 0), "population": S.get("population", 0), "coverage": S.get("coverage", "0")}}) or {}
+    actions = tr.step("decide_next", lambda: decide_next(kinds, V, fs, checks), lambda a: {"code": "trace.decide_next",
+                      "params": {"n": len(a), "letters": sum(1 for x in a if x["type"] == "draft_letter")}}) or []
     money_types = {"underpayment", "overdue_receivable", "duplicate_payment", "supplier_overpayment", "missing_payout", "customer_overpayment"}
     recoverable = sum((Decimal(f["amount_aed"]) for f in fs if f["type"] in money_types), ZERO)
     at_stake = sum((Decimal(f["amount_aed"]) for f in fs if f["severity"] in ("high", "medium")), ZERO)
@@ -119,7 +124,48 @@ def analyse_engagement(ctx: dict) -> dict:
                "low": sum(1 for f in fs if f["severity"] in ("low", "info")), "recoverable": str(q(recoverable)), "at_stake": str(q(at_stake)),
                "vat_payable": V.get("return", {}).get("14", {}).get("vat"), "letters_suggested": sum(1 for f in fs if f.get("letter")),
                "checks_passed": all(c["ok"] for c in checks), "documents": len(docs), "records": len(records), "model": llm.available()}
-    return {"at": time.time(), "trace": tr.steps, "recon": R, "vat": V, "findings": fs, "sample": S, "analysis": A, "checks": checks, "summary": summary}
+    return {"at": time.time(), "trace": tr.steps, "recon": R, "vat": V, "findings": fs, "sample": S, "analysis": A, "checks": checks, "actions": actions, "summary": summary}
+
+
+# ---------------------------------------------------------------- planning and next actions
+# Which checks the documents make possible. The agent looks at what it was given before it works,
+# and says what is missing instead of pretending to check something it cannot.
+CHECKS_NEED = {
+    "bank_vs_ledger": ({"bank"}, {"ledger"}),
+    "receivables": ({"sales_invoices", "tax_invoice"}, {"bank", "ledger"}),
+    "payables": ({"purchase_invoices", "tax_invoice"}, {"bank", "ledger"}),
+    "provider_payouts": ({"provider"}, {"bank"}),
+    "vat": ({"sales_invoices", "purchase_invoices", "tax_invoice", "ledger"}, None),
+}
+CORE_KINDS = ("bank", "ledger", "sales_invoices", "purchase_invoices")
+
+
+def plan_work(kinds: set) -> dict:
+    possible = [c for c, (a, b) in CHECKS_NEED.items() if kinds & a and (b is None or kinds & b)]
+    missing = [k for k in CORE_KINDS if k not in kinds]
+    return {"possible": possible, "missing": missing}
+
+
+def decide_next(kinds: set, V: dict, fs: list, checks: list) -> list:
+    """The agent's own proposals after it has looked at the results. Nothing here is carried out
+    without a person: letters are drafted only when someone presses the button, and never sent."""
+    acts = []
+    failed = [c for c in checks if not c["ok"]]
+    if failed:
+        acts.append({"type": "fix_checks", "priority": 0, "n": len(failed)})
+    for k in CORE_KINDS:
+        if k not in kinds:
+            acts.append({"type": "request_document", "priority": 1 if k in ("bank", "ledger") else 3, "kind": k})
+    high = [f for f in fs if f["severity"] == "high"]
+    if high:
+        acts.append({"type": "review_high", "priority": 1, "n": len(high)})
+    for f in sorted((f for f in fs if f.get("letter")), key=lambda f: -f["risk"])[:3]:
+        acts.append({"type": "draft_letter", "priority": 2, "finding": f["id"], "letter": f["letter"],
+                     "party": f.get("counterparty") or "", "amount": f["amount_aed"]})
+    nv = sum(1 for x in V.get("lines", []) if x["status"] not in ("ok", "info"))
+    if nv:
+        acts.append({"type": "review_vat", "priority": 2, "n": nv})
+    return sorted(acts, key=lambda a: a["priority"])
 
 
 # ---------------------------------------------------------------- answering questions

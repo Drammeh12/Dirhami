@@ -15,6 +15,10 @@ Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
 | Financial analysis | Cash flow, receivables ageing, revenue and spending breakdowns, a 30-day forecast with every assumption written out, health indicators. |
 | Reporting and letters | Audit summary (PDF), workpapers (Excel), and evidence-based claim, refund, enquiry and VAT letters (PDF, Word) in three languages, with a maker-checker approval. Nothing is ever sent automatically. |
 
+## How the agent works
+
+Each analysis is a loop the agent runs on its own and logs step by step: it first **plans** (which checks the uploaded documents make possible, and what is missing), then runs its tools (read, normalise, reconcile, check VAT, analyse, find issues, validate, sample), and finally **decides next steps** from what it found: which documents to ask for, which high-risk findings to review first, which letters to draft and which VAT lines need a decision. Nothing it proposes happens without a person, and nothing is ever sent. For questions, it picks the tools a question needs; with a language model connected, the model chooses the tools itself in a tool-use loop, under the figure guard below.
+
 ## The rule that matters
 
 **Numbers are computed by deterministic code; the language model never produces a figure.** The agent chooses tools, runs them and explains results. If a language model is connected and phrases an answer, every number in that answer is compared with the tool results and the answer is withheld if anything does not match (`agent.verify_numbers`). Before results are shown, an independent validation step recomputes them a second way.
@@ -26,7 +30,7 @@ pip install -r requirements.txt          # pdfplumber, openpyxl, cryptography, p
 python -m dirhami.server                 # http://localhost:8080
 ```
 
-Create an account, choose **Load the sample company**, then **Run analysis**.
+Create an account, then tell Dirhami what you are: a small or medium business, a large enterprise (a group with several companies or branches) or an audit or accounting firm. The workspace is set up to match: a business gets its company and a first month-end close, an enterprise one entry per company, and a firm starts by adding clients. To see it work at once, choose **Load the sample company**, then **Run analysis**.
 
 With Docker: `docker build -t dirhami . && docker run -p 8080:8080 -v $PWD/data:/app/data dirhami`. On Bash Cloud, connect the repository; it is detected from the Dockerfile. Give it a disk so data survives deploys.
 

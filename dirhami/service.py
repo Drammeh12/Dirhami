@@ -43,6 +43,60 @@ def set_profile(sess, data: dict) -> dict:
     return keep
 
 
+EMIRATES = ("Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah")
+ORG_KINDS = ("sme", "enterprise", "firm")
+GOALS = ("close", "vat", "receivables", "audit", "letters")
+
+
+def setup(sess, data: dict) -> dict:
+    """The step after sign-up: what kind of organisation this is, and its details. It shapes the
+    workspace: a business gets its own company ready to work on, an enterprise one entry per
+    entity, and a firm starts by adding clients."""
+    need(sess, "manage_org")
+    org = sess["org"]["id"]
+    kind = data.get("kind")
+    if kind not in ORG_KINDS:
+        raise ValueError("fields_required")
+    name = str(data.get("name") or "").strip()[:200]
+    if not name:
+        raise ValueError("fields_required")
+    trn = str(data.get("trn") or "").strip()
+    if trn and not re.fullmatch(r"1\d{14}", trn):
+        raise ValueError("trn_invalid")
+    emirate = data.get("emirate") if data.get("emirate") in EMIRATES else ""
+    vat_period = data.get("vat_period") if data.get("vat_period") in ("monthly", "quarterly") else "quarterly"
+    try:
+        fy_start = min(12, max(1, int(data.get("fy_start") or 1)))
+    except (TypeError, ValueError):
+        fy_start = 1
+    goals = [g for g in (data.get("goals") or []) if g in GOALS]
+    entities = [str(x).strip()[:200] for x in (data.get("entities") or []) if str(x).strip()][:20]
+    st = {"kind": kind, "vat_registered": bool(data.get("vat_registered", True)), "vat_period": vat_period,
+          "fy_start": fy_start, "goals": goals, "done_at": time.time()}
+    store.run("UPDATE orgs SET name=?, kind=? WHERE id=?", name, kind, org)
+    sess["org"]["name"], sess["org"]["kind"] = name, kind
+    prof = {**profile(sess), "name": name, "trn": trn, "emirate": emirate}
+    store.set_setting(org, "profile", prof)
+    store.set_setting(org, "setup", st)
+    store.audit(org, sess["user"]["id"], "org_setup", "org", {"kind": kind})
+    nxt = "/app"
+    if kind in ("sme", "enterprise"):
+        main = save_client(sess, {"name": name, "trn": trn, "emirate": emirate, "email": sess["user"]["email"]})
+        for ent in entities:
+            if ent.lower() != name.lower():
+                save_client(sess, {"name": ent, "emirate": emirate})
+        # A first month-end close for the last full month, so the user lands where they can upload.
+        today = date.today()
+        last_end = date.fromordinal(date(today.year, today.month, 1).toordinal() - 1)
+        e = create_engagement(sess, {"client_id": main["id"], "period_start": last_end.replace(day=1).isoformat(),
+                                     "period_end": last_end.isoformat(), "kind": "close",
+                                     "name": t(sess["user"]["lang"], "setup.first_close")})
+        nxt = f"/app/e/{e['id']}/documents"
+    else:
+        nxt = "/app/clients?new=1"
+    return {"ok": True, "next": nxt, "setup": st}
+
+
 def set_language(sess, lang: str):
     if lang not in ("en", "ar", "fr"):
         raise ValueError("lang_invalid")

@@ -269,13 +269,10 @@
   function register() {
     const form = submitter(h("form", {},
       field(t("auth.name"), h("input", { class: "in", name: "name", required: true, autocomplete: "name" })),
-      field(t("auth.org"), h("input", { class: "in", name: "org", required: true, autocomplete: "organization" })),
-      h("div", { class: "f" }, h("span", { style: "display:block;margin-bottom:6px;font-weight:500;font-size:14px" }, t("auth.kind")),
-        h("div", { class: "choice" }, ["firm", "company"].map((k, i) => h("label", {}, h("input", { type: "radio", name: "kind", value: k, checked: i === 0 }), h("span", {}, t(`auth.kind_${k}`)))))),
       field(t("auth.email"), h("input", { class: "in", name: "email", type: "email", required: true, autocomplete: "email", dir: "ltr" })),
       field(t("auth.password"), h("input", { class: "in", name: "password", type: "password", required: true, minlength: 10, autocomplete: "new-password" }), t("auth.password_hint")),
       h("button", { class: "btn", type: "submit", style: "width:100%;justify-content:center" }, t("auth.submit_register"))), async (d) => {
-      await api("POST", "/api/register", { ...d, lang: LANG }); ME = null; go("/app");
+      await api("POST", "/api/register", { ...d, lang: LANG }); ME = null; go("/app/setup");
     });
     return authCard(t("auth.register_title"), t("auth.register_lead"), form, [t("auth.have_account") + " ", link("/signin", t("nav.signin"))]);
   }
@@ -284,15 +281,17 @@
   // ------------------------------------------------------------ application shell
   async function renderApp(p) {
     const parts = p.split("/").filter(Boolean); // ["app", ...]
+    if (parts[1] === "setup") return setupPage();
+    if (ME.org.kind === "new" && ME.can.includes("manage_org")) return go("/app/setup", true);
     if (parts[1] === "e" && parts[2]) return engagementPage(parts[2], parts[3] || "overview");
-    if (parts[1] === "clients") return shell("clients", [t("app.clients")], await clientsPage());
+    if (parts[1] === "clients") return shell("clients", [t(clientsWord())], await clientsPage());
     if (parts[1] === "settings") return shell("settings", [t("app.settings")], await settingsPage());
     if (parts[1] === "audit") return shell("audit", [t("app.audit_log")], await trailPage());
     return shell("dash", [t("app.dashboard")], await dashboard());
   }
   function shell(active, crumbs, ...content) {
     document.title = `${crumbs[crumbs.length - 1]} · Dirhami`;
-    const nav = [["dash", "/app", "app.dashboard"], ["clients", "/app/clients", "app.clients"], ["audit", "/app/audit", "app.audit_log"], ["settings", "/app/settings", "app.settings"]];
+    const nav = [["dash", "/app", "app.dashboard"], ["clients", "/app/clients", clientsWord()], ["audit", "/app/audit", "app.audit_log"], ["settings", "/app/settings", "app.settings"]];
     const side = h("aside", { class: "side" },
       link("/", h("img", { src: "/img/logo-light.png", alt: "Dirhami" }), "brand"),
       nav.filter(([k]) => k !== "audit" || ME.can.includes("view_audit_log")).map(([k, href, label]) => link(href, t(label), active === k ? "on" : null)),
@@ -303,6 +302,7 @@
     const bar = h("div", { class: "bar" }, h("div", { class: "crumb" }, crumbs.map((c, i) => [i ? " / " : "", i === crumbs.length - 1 ? h("b", {}, bdi(c)) : (c.nodeType ? c : bdi(c))])), langMenu(true));
     root.replaceChildren(h("div", { class: "app" }, side, h("div", { class: "main" }, bar, h("main", { id: "main", class: "content" }, ...content))));
   }
+  function clientsWord() { return { sme: "app.company", enterprise: "app.entities" }[ME.org.kind] || "app.clients"; }
   function modal(title, body) {
     const bg = h("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) bg.remove(); } }, h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title }, h("h2", {}, title), body));
     document.body.append(bg);
@@ -318,8 +318,8 @@
       try { const e = await api("POST", `/api/demo?lang=${LANG}`, {}); go(`/app/e/${e.id}/overview`); } catch (err) { toast(errText(err)); demoBtn.disabled = false; demoBtn.textContent = t("dash.demo"); }
     } }, t("dash.demo"));
     const can = ME.can.includes("create_engagement");
-    const head = h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t("dash.title")), h("p", {}, t("dash.lead"))),
-      can ? h("div", { class: "row" }, demoBtn, h("button", { class: "btn ghost", onclick: newEngagement }, t("dash.new"))) : null);
+    const head = h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t("dash.title")), h("p", {}, t({ sme: "dash.lead_sme", enterprise: "dash.lead_enterprise" }[ME.org.kind] || "dash.lead"))),
+      can ? h("div", { class: "row" }, demoBtn, h("button", { class: "btn ghost", onclick: newEngagement }, t(ME.org.kind === "firm" || ME.org.kind === "company" ? "dash.new" : "dash.new_close"))) : null);
     if (!es.length) {
       return [head, h("div", { class: "panel empty" }, h("h2", {}, t("dash.empty_t")), h("p", {}, t("dash.empty_p")), h("p", { class: "small" }, t("dash.demo_hint")))];
     }
@@ -356,7 +356,8 @@
   }
   async function clientsPage() {
     const cs = await api("GET", "/api/clients");
-    return [h("div", { class: "section-head" }, h("h1", {}, t("client.title")), ME.can.includes("manage_clients") ? h("button", { class: "btn", onclick: () => clientForm() }, t("client.new")) : null),
+    if (params().get("new") && ME.can.includes("manage_clients")) { history.replaceState(null, "", "/app/clients"); setTimeout(() => clientForm(() => newEngagement()), 0); }
+    return [h("div", { class: "section-head" }, h("h1", {}, t(clientsWord())), ME.can.includes("manage_clients") ? h("button", { class: "btn", onclick: () => clientForm() }, t(ME.org.kind === "sme" || ME.org.kind === "enterprise" ? "client.new_company" : "client.new")) : null),
       h("div", { class: "panel" }, cs.length ? h("div", { class: "scroll" }, h("table", { class: "t" },
         h("tr", {}, [t("client.name"), t("client.trn"), t("client.emirate"), t("client.email")].map((x) => h("th", {}, x))),
         cs.map((c) => h("tr", {}, h("td", {}, h("b", {}, bdi(c.name))), h("td", {}, bdi(c.trn || "—")), h("td", {}, c.emirate || "—"), h("td", {}, bdi(c.email || "—")))))) : h("p", { class: "muted" }, t("client.empty")))];
@@ -458,7 +459,7 @@
     const S = R.summary;
     await ensureTexts();
     const top = R.findings.slice(0, 5);
-    return [kpis(S),
+    return [kpis(S), nextSteps(R),
       h("div", { class: "cols" },
         h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.trace_title")), h("p", { class: "small muted" }, t("ov.last_run", { when: when(R.at) })), traceList(R.trace, live)),
           h("div", { class: "panel" }, h("h2", {}, t("ov.top_title")), h("div", { class: "flist", style: "border:0" }, top.map((f) => findingRow(f, null))),
@@ -470,6 +471,83 @@
             h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/report.pdf?lang=${LANG}` }, t("ov.report_pdf")),
             h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/report.html?lang=${LANG}`, target: "_blank", rel: "noopener" }, t("ov.report_view")),
             h("a", { class: "btn ghost", href: `/api/engagements/${E.id}/workpapers.xlsx?lang=${LANG}` }, t("ov.workpapers")))) : null))];
+  }
+
+  function nextSteps(R) {
+    if (!R.actions || !R.actions.length) return null;
+    const btn = (label, fn) => h("button", { class: "btn ghost small", onclick: fn }, label);
+    const row = (a) => {
+      let text, action = null;
+      if (a.type === "fix_checks") text = t("next.fix_checks", { n: a.n });
+      else if (a.type === "request_document") { text = t("next.request_document", { kind: t("kind." + a.kind) }); if (ME.can.includes("upload")) action = btn(t("next.upload"), () => go(`/app/e/${E.id}/documents`)); }
+      else if (a.type === "review_high") { text = t("next.review_high", { n: a.n }); action = btn(t("next.review"), () => go(`/app/e/${E.id}/findings?filter=high`)); }
+      else if (a.type === "review_vat") { text = t("next.review_vat", { n: a.n }); action = btn(t("next.open"), () => go(`/app/e/${E.id}/vat`)); }
+      else if (a.type === "draft_letter") {
+        text = t("next.draft_letter", { letter: t("letter." + a.letter), party: a.party || t("agent.the_provider"), amount: money(a.amount) });
+        if (ME.can.includes("draft_letters")) {
+          const b = btn(t("next.draft"), async () => {
+            b.disabled = true;
+            try { const L2 = await api("POST", `/api/engagements/${E.id}/letters`, { finding: a.finding, lang: LANG }); E.letters = null; go(`/app/e/${E.id}/letters?l=${L2.id}`); }
+            catch (err) { toast(errText(err)); b.disabled = false; }
+          });
+          action = b;
+        }
+      } else return null;
+      return h("li", {}, h("span", {}, text), action);
+    };
+    return h("div", { class: "panel next" }, h("h2", {}, t("next.title")), h("p", { class: "small muted" }, t("next.lead")), h("ul", {}, R.actions.map(row)));
+  }
+
+  // ------------------------------------------------------------ setup after sign-up
+  const SETUP = { step: 1, kind: null, data: {} };
+  function setupPage() {
+    document.title = `${t("setup.title")} · Dirhami`;
+    const S = SETUP, k = S.kind;
+    const card = h("div", { class: "card setup" });
+    const stepLbl = h("p", { class: "small muted", style: "margin:0 0 6px" }, t("setup.step", { n: S.step }));
+    const nav = (back, next) => h("div", { class: "row", style: "justify-content:space-between;margin-top:22px" },
+      back ? h("button", { class: "btn ghost", type: "button", onclick: back }, t("setup.back")) : h("span"), next);
+    if (S.step === 1) {
+      const err = h("p", { class: "small", role: "alert", hidden: true, style: "color:var(--bad,#a3271b)" }, t("setup.choose_kind"));
+      const opts = h("div", { class: "kinds", role: "radiogroup", "aria-label": t("setup.kind_q") }, ["sme", "enterprise", "firm"].map((x) =>
+        h("button", { type: "button", role: "radio", "aria-checked": String(k === x), class: "kind" + (k === x ? " on" : ""), onclick: () => { S.kind = x; setupPage(); } },
+          h("b", {}, t(`setup.${x}_t`)), h("span", {}, t(`setup.${x}_p`)))));
+      card.append(stepLbl, h("h1", {}, t("setup.kind_q")), opts, err,
+        nav(null, h("button", { class: "btn", type: "button", onclick: () => { if (!S.kind) { err.hidden = false; return; } S.step = 2; setupPage(); } }, t("setup.next"))));
+    } else if (S.step === 2) {
+      const d = S.data;
+      const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(LANG === "ar" ? "ar-AE" : LANG, { month: "long" }).format(new Date(2026, i, 1)));
+      const form = h("form", {},
+        field(t(`setup.name_${k}`), h("input", { class: "in", name: "name", required: true, value: d.name || "", autocomplete: "organization" })),
+        h("div", { class: "grid2" },
+          field(t("setup.trn"), h("input", { class: "in", name: "trn", inputmode: "numeric", pattern: "1[0-9]{14}", dir: "ltr", value: d.trn || "" }), t("setup.trn_hint")),
+          field(t("setup.emirate"), h("select", { class: "in", name: "emirate" }, h("option", { value: "" }, t("setup.emirate_none")),
+            ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"].map((em) => h("option", { value: em, selected: (d.emirate || "Dubai") === em }, t("em." + em)))))),
+        k !== "firm" ? h("div", { class: "grid2" },
+          field(t("setup.vat_registered"), h("select", { class: "in", name: "vat_registered" }, [["1", "setup.yes"], ["0", "setup.no"]].map(([v, l]) => h("option", { value: v, selected: String(d.vat_registered ?? "1") === v }, t(l))))),
+          field(t("setup.vat_period"), h("select", { class: "in", name: "vat_period" }, ["quarterly", "monthly"].map((v) => h("option", { value: v, selected: (d.vat_period || "quarterly") === v }, t("setup." + v)))))) : null,
+        k !== "firm" ? field(t("setup.fy_start"), h("select", { class: "in", name: "fy_start" }, months.map((m, i) => h("option", { value: String(i + 1), selected: String(d.fy_start || "1") === String(i + 1) }, m)))) : null,
+        k === "enterprise" ? field(t("setup.entities"), h("textarea", { class: "in", name: "entities", rows: 4 }, d.entities || ""), t("setup.entities_hint")) : null,
+        nav(() => { Object.assign(d, Object.fromEntries(new FormData(form))); S.step = 1; setupPage(); }, h("button", { class: "btn", type: "submit" }, t("setup.next"))));
+      form.addEventListener("submit", (e) => { e.preventDefault(); Object.assign(d, Object.fromEntries(new FormData(form))); S.step = 3; setupPage(); });
+      card.append(stepLbl, h("h1", {}, t("setup.details_t")), form);
+    } else {
+      const d = S.data;
+      const goals = h("div", { class: "goals" }, ["close", "vat", "receivables", "audit", "letters"].map((g) =>
+        h("label", {}, h("input", { type: "checkbox", value: g, checked: (d.goals || (k === "firm" ? ["audit", "letters"] : ["close", "vat"])).includes(g) }), h("span", {}, t("setup.goal_" + g)))));
+      const errBox = h("div", { class: "err", role: "alert", hidden: true });
+      const fin = h("button", { class: "btn teal", type: "button", onclick: async () => {
+        fin.disabled = true; errBox.hidden = true;
+        const body = { kind: k, name: d.name, trn: d.trn, emirate: d.emirate, vat_registered: d.vat_registered !== "0", vat_period: d.vat_period, fy_start: d.fy_start,
+          entities: (d.entities || "").split("\n").map((x) => x.trim()).filter(Boolean), goals: [...goals.querySelectorAll("input:checked")].map((i) => i.value) };
+        try { const r = await api("POST", "/api/setup", body); ME = null; SETUP.step = 1; SETUP.kind = null; SETUP.data = {}; go(r.next, true); }
+        catch (err) { errBox.textContent = errText(err); errBox.hidden = false; fin.disabled = false; }
+      } }, t("setup.finish"));
+      card.append(stepLbl, h("h1", {}, t("setup.goals_t")), h("p", { class: "muted" }, t("setup.goals_hint")), errBox, goals,
+        h("p", { class: "will" }, t("setup.will_" + k)), nav(() => { d.goals = [...goals.querySelectorAll("input:checked")].map((i) => i.value); S.step = 2; setupPage(); }, fin));
+    }
+    root.replaceChildren(topNav(null), h("main", { id: "main", class: "auth" }, card));
+    card.querySelector("input, button.kind")?.focus();
   }
 
   // Finding words are built here from the same templates the server uses.

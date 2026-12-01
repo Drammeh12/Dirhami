@@ -353,3 +353,23 @@ table.t tr.total td { font-weight: 600; border-top: 1px solid var(--line-2); bac
 }
 @media (max-width: 520px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi b { font-size: 19px; } .hero { padding-top: 36px; } }
 @media print { .side, .bar, .tabs, .side-card { display: none !important; } .app { display: block; } body { background: #fff; } }
+
+/* Setup after sign-up */
+.auth .card.setup { max-width: 600px; }
+.kinds { display: grid; gap: 10px; margin: 6px 0 4px; }
+.kind { display: grid; gap: 4px; text-align: start; background: #fff; border: 1.5px solid var(--line-2); border-radius: var(--r); padding: 14px 16px; cursor: pointer; }
+.kind b { font-size: 16px; color: var(--navy); }
+.kind span { color: var(--muted); font-size: 14px; }
+.kind:hover { border-color: var(--teal); }
+.kind.on { border-color: var(--teal); background: var(--teal-tint); box-shadow: inset 0 0 0 1px var(--teal); }
+.kind:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.goals { display: grid; gap: 8px; }
+.goals label { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line-2); border-radius: var(--r-s); padding: 10px 12px; cursor: pointer; font-size: 14px; }
+.goals input:checked + span { font-weight: 600; }
+.setup .will { margin: 18px 0 0; padding: 12px 14px; border-radius: var(--r-s); background: var(--blue-tint); color: var(--ink-2); font-size: 14px; }
+
+/* The agent's proposed next steps */
+.panel.next ul { list-style: none; margin: 0; padding: 0; }
+.panel.next li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+.panel.next li:first-child { border-top: 0; }
+.panel.next li .btn { flex: none; }

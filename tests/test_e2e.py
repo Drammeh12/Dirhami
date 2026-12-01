@@ -92,6 +92,13 @@ class E2E(unittest.TestCase):
         self.assertEqual(run["vat"]["return"]["14"]["vat"], "5014.70")
         for f in run["findings"]:
             self.assertTrue(f["evidence"], f["type"])
+        # The agent plans before it works and proposes next steps after.
+        tools = [x["tool"] for x in run["trace"]]
+        self.assertEqual((tools[0], tools[-1]), ("plan_work", "decide_next"))
+        acts = {x["type"] for x in run["actions"]}
+        self.assertIn("draft_letter", acts)
+        self.assertIn("review_high", acts)
+        self.assertNotIn("request_document", acts)  # the sample has every core document
         # Ask the agent in three languages.
         for lang, q in (("en", "Why is INV-2026-0142 flagged?"), ("ar", "لماذا أُشير إلى الفاتورة INV-2026-0142؟"), ("fr", "Explique la situation de TVA")):
             s, ans, _ = a.call("POST", f"/api/engagements/{eid}/ask", {"question": q, "lang": lang})
@@ -161,6 +168,28 @@ class E2E(unittest.TestCase):
         # A reviewer cannot upload or run analysis.
         s, r, _ = c.call("POST", f"/api/engagements/{eid}/run", {})
         self.assertEqual(s, 403)
+
+    def test_setup_after_sign_up(self):
+        for kind, extra, n_clients in (("sme", {}, 1), ("enterprise", {"entities": ["Rimal Logistics LLC", "Rimal Retail FZE"]}, 3), ("firm", {}, 0)):
+            a = Client(self.base)
+            s, r, _ = a.call("POST", "/api/register", {"email": f"owner-{kind}@setup.example", "password": "Setup-Strong-2026", "name": "Mariam"})
+            self.assertEqual(s, 200, r)
+            s, me, _ = a.call("GET", "/api/me")
+            self.assertEqual((me["org"]["kind"], me["setup"]), ("new", None))
+            s, r, _ = a.call("POST", "/api/setup", {"kind": kind, "name": "Rimal Holding", "trn": "12345", "emirate": "Dubai"})
+            self.assertEqual((s, r.get("error")), (400, "trn_invalid"))
+            s, r, _ = a.call("POST", "/api/setup", {"kind": kind, "name": "Rimal Holding", "trn": "100200300400500", "emirate": "Dubai",
+                                                   "vat_period": "monthly", "fy_start": 4, "goals": ["vat", "nonsense"], **extra})
+            self.assertEqual(s, 200, r)
+            self.assertEqual(r["setup"]["goals"], ["vat"])
+            s, me, _ = a.call("GET", "/api/me")
+            self.assertEqual((me["org"]["kind"], me["org"]["name"], me["profile"]["emirate"]), (kind, "Rimal Holding", "Dubai"))
+            s, cs, _ = a.call("GET", "/api/clients")
+            self.assertEqual(len(cs), n_clients)
+            s, es, _ = a.call("GET", "/api/engagements")
+            self.assertEqual(len(es), 1 if kind != "firm" else 0)
+            if kind != "firm":
+                self.assertTrue(r["next"].endswith("/documents"))
 
     def test_bad_files_and_logins(self):
         a = Client(self.base)

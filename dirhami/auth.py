@@ -70,8 +70,10 @@ def register(email: str, password: str, name: str, org_name: str, lang: str = "e
     email = email.strip().lower()
     if not EMAIL.match(email):
         raise ValueError("email_invalid")
-    if not name.strip() or not org_name.strip():
+    if not name.strip():
         raise ValueError("fields_required")
+    if not org_name.strip():  # chosen in the setup step that follows sign-up
+        org_name, kind = name.strip(), "new"
     p = password_problem(password, email)
     if p:
         raise ValueError(p)

@@ -196,7 +196,10 @@ class H(BaseHTTPRequestHandler):
         p = path[len("/api/"):].split("/")
         n = len(p)
         if p == ["me"] and method == "GET":
-            return self.json(200, {**sess, "profile": svc.profile(sess), "model": llm.available(), "data_key_external": store.key_is_from_env()})
+            return self.json(200, {**sess, "profile": svc.profile(sess), "setup": store.setting(sess["org"]["id"], "setup", None),
+                                   "model": llm.available(), "data_key_external": store.key_is_from_env()})
+        if p == ["setup"] and method == "POST":
+            return self.json(200, svc.setup(sess, self.data()))
         if p == ["me", "language"] and method == "PUT":
             svc.set_language(sess, self.data().get("lang"))
             return self.json(200, {"ok": True})
