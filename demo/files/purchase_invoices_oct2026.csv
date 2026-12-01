@@ -1,0 +1,10 @@
+Invoice No,Invoice Date,Supplier,Supplier TRN,Category,Currency,Net,VAT,Total,VAT Treatment
+SL-5531,2026-10-02,Sky Line Office Supplies LLC,100234567800003,Office supplies,AED,4000.00,200.00,4200.00,Standard rated
+FM-2210,2026-10-05,Al Waha Facilities Management LLC,100345678900003,Building maintenance,AED,15000.00,750.00,15750.00,Standard rated
+LL-Q4-2026,2026-10-01,Marina Heights Properties LLC,100445566700003,Office rent Q4 2026,AED,28571.43,1428.57,30000.00,Standard rated
+SSR-3302,2026-10-14,Seven Seas Restaurant LLC,100456789000003,Client entertainment,AED,2000.00,100.00,2100.00,Standard rated
+INV-7731,2026-10-18,CloudCore Software Ltd (Ireland),,Software subscription (imported service),USD,2400.00,0.00,2400.00,Imported service
+GS-889,2026-10-19,Golden Sands Printing LLC,,Printing,AED,6000.00,300.00,6300.00,Standard rated
+SCR-1187,2026-10-20,Speedway Car Rentals LLC,100567890100003,"Motor vehicle lease, managing director's car",AED,3500.00,175.00,3675.00,Standard rated
+FM-2231,2026-10-28,Al Waha Facilities Management LLC,100345678900003,Building maintenance,AED,1500.00,75.00,1575.00,Standard rated
+UTL-1026,2026-10-29,City Utilities,100678901200003,Electricity and water,AED,2710.76,135.54,2846.30,Standard rated

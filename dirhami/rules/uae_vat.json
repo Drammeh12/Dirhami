@@ -1,0 +1,90 @@
+{
+  "jurisdiction": "AE",
+  "authority": "Federal Tax Authority (FTA)",
+  "note": "Rules are data, not code. A new rule set is added as a new version with its effective date; transactions are checked against the version in force on their date. Dirhami helps prepare VAT figures; it does not file returns and is not approved by the FTA.",
+  "versions": [
+    {
+      "id": "uae-vat-2018",
+      "effective_from": "2018-01-01",
+      "basis": [
+        "Federal Decree-Law No. 8 of 2017 on Value Added Tax",
+        "Cabinet Decision No. 52 of 2017 on the Executive Regulation, as amended"
+      ],
+      "standard_rate": "0.05",
+      "simplified_invoice_limit": "10000",
+      "pending": []
+    },
+    {
+      "id": "uae-vat-2026-10",
+      "effective_from": "2026-10-01",
+      "basis": [
+        "Federal Decree-Law No. 8 of 2017 on Value Added Tax",
+        "Executive Regulation as amended by Cabinet Decision No. 149 of 2026 (in force 1 October 2026)"
+      ],
+      "standard_rate": "0.05",
+      "simplified_invoice_limit": "10000",
+      "pending": [
+        {
+          "id": "cash_payment_restriction",
+          "reference": "Executive Regulation Art. 54(3), added by Cabinet Decision No. 149 of 2026",
+          "summary": "Input tax on supplies above a value to be set by the Minister, paid or intended to be paid in cash, may not be recoverable. The threshold awaits a Ministerial Decision, so Dirhami flags large cash purchases for review instead of blocking them."
+        }
+      ]
+    }
+  ],
+  "treatments": {
+    "SR": {"rate": "standard", "output_box": "1", "input_box": "9"},
+    "ZR": {"rate": "0", "output_box": "4"},
+    "EX": {"rate": null, "output_box": "5"},
+    "RC": {"rate": "standard", "output_box": "3", "input_box": "10"},
+    "OOS": {"rate": null}
+  },
+  "emirates": {
+    "Abu Dhabi": "1a", "Dubai": "1b", "Sharjah": "1c", "Ajman": "1d",
+    "Umm Al Quwain": "1e", "Ras Al Khaimah": "1f", "Fujairah": "1g"
+  },
+  "emirate_words": {
+    "Abu Dhabi": ["abu dhabi", "أبوظبي", "ابوظبي", "abou dhabi"],
+    "Dubai": ["dubai", "دبي", "dubaï"],
+    "Sharjah": ["sharjah", "الشارقة", "charjah"],
+    "Ajman": ["ajman", "عجمان"],
+    "Umm Al Quwain": ["umm al quwain", "أم القيوين", "ام القيوين"],
+    "Ras Al Khaimah": ["ras al khaimah", "رأس الخيمة", "راس الخيمة"],
+    "Fujairah": ["fujairah", "الفجيرة", "foujeirah"]
+  },
+  "zero_rated_words": ["export", "exported", "outside the uae", "international transport", "تصدير", "exportation"],
+  "exempt_words": ["residential rent", "residential lease", "bare land", "local passenger transport", "life insurance", "إيجار سكني", "exonéré", "exempt"],
+  "out_of_scope_words": ["salary", "salaries", "wps", "payroll", "fine", "penalty", "dividend", "رواتب", "salaire"],
+  "import_words": ["imported service", "import of services", "imported", "reverse charge", "overseas supplier", "خدمة مستوردة", "الاحتساب العكسي", "autoliquidation", "importé"],
+  "foreign_words": ["ireland", "germany", "united kingdom", "uk", "usa", "united states", "india", "france", "netherlands", "singapore", "dublin", "london", "gmbh", "ltd (", "inc."],
+  "blocked": [
+    {
+      "id": "entertainment",
+      "words": ["entertainment", "client dinner", "client lunch", "hospitality", "ضيافة", "ترفيه", "réception", "divertissement"],
+      "unless": [],
+      "reference": "VAT Executive Regulation, Art. 53 (entertainment services for non-employees)"
+    },
+    {
+      "id": "motor_vehicle",
+      "words": ["motor vehicle", "car lease", "car rental", "vehicle lease", "managing director's car", "سيارة", "location de voiture", "véhicule"],
+      "unless": ["truck", "forklift", "delivery van", "taxi", "rented to customers", "شاحنة"],
+      "reference": "VAT Executive Regulation, Art. 53 (motor vehicles available for personal use)"
+    },
+    {
+      "id": "employee_personal",
+      "words": ["staff party", "employee gift", "gifts to staff", "personal use", "family", "هدايا الموظفين", "cadeaux au personnel"],
+      "unless": ["required by labour law", "mohre"],
+      "reference": "VAT Executive Regulation, Art. 53(1)(c), as amended by Cabinet Decision No. 149 of 2026"
+    }
+  ],
+  "references": {
+    "rate": "Federal Decree-Law No. 8 of 2017, Art. 3 (standard rate 5%)",
+    "zero_rated": "Federal Decree-Law No. 8 of 2017, Art. 45 (zero-rated supplies, including exports)",
+    "exempt": "Federal Decree-Law No. 8 of 2017, Art. 46 (exempt supplies)",
+    "reverse_charge": "Federal Decree-Law No. 8 of 2017, Art. 48 (reverse charge on imports)",
+    "tax_invoice": "VAT Executive Regulation, Art. 59 (contents of a tax invoice)",
+    "recovery": "Federal Decree-Law No. 8 of 2017, Art. 55 (conditions for recovering input tax, including holding a tax invoice)",
+    "foreign_currency": "VAT Executive Regulation, Art. 59 (VAT shown in AED at the Central Bank rate when invoiced in a foreign currency)",
+    "return": "FTA VAT201 return"
+  }
+}

@@ -1,0 +1,480 @@
+"""Engagement operations. Every function takes the caller's session and checks what
+that person may do; every query is scoped to the caller's organisation."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import time
+from datetime import date
+
+from . import agent, auth, ingest, letters, reports, store
+from .i18n import t
+
+DEMO_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo", "files")
+
+
+class Denied(Exception):
+    pass
+
+
+class NotFound(Exception):
+    pass
+
+
+def need(sess, perm):
+    if not auth.allowed(sess, perm):
+        raise Denied(perm)
+
+
+# ---------------------------------------------------------------- organisation profile
+def profile(sess) -> dict:
+    return store.setting(sess["org"]["id"], "profile", {"name": sess["org"]["name"]})
+
+
+def set_profile(sess, data: dict) -> dict:
+    need(sess, "manage_org")
+    keep = {k: str(data.get(k) or "").strip()[:300] for k in ("name", "trn", "address", "emirate", "email", "phone", "signatory", "signatory_title")}
+    if keep["trn"] and not re.fullmatch(r"1\d{14}", keep["trn"]):
+        raise ValueError("trn_invalid")
+    store.set_setting(sess["org"]["id"], "profile", keep)
+    store.audit(sess["org"]["id"], sess["user"]["id"], "profile_updated", "org")
+    return keep
+
+
+def set_language(sess, lang: str):
+    if lang not in ("en", "ar", "fr"):
+        raise ValueError("lang_invalid")
+    store.run("UPDATE users SET lang=? WHERE id=?", lang, sess["user"]["id"])
+
+
+# ---------------------------------------------------------------- members
+def members(sess) -> list[dict]:
+    rows = store.q("SELECT u.id, u.name, u.email, m.role, m.client_id FROM members m JOIN users u ON u.id=m.user_id WHERE m.org_id=? ORDER BY u.name", sess["org"]["id"])
+    return [dict(r) for r in rows]
+
+
+def add_member(sess, email, name, role, password, client_id=None) -> dict:
+    need(sess, "manage_members")
+    if role not in auth.ROLES:
+        raise ValueError("role_invalid")
+    if role == "client" and not client_id:
+        raise ValueError("client_required")
+    email = email.strip().lower()
+    if not auth.EMAIL.match(email):
+        raise ValueError("email_invalid")
+    p = auth.password_problem(password, email)
+    if p:
+        raise ValueError(p)
+    if store.q1("SELECT 1 FROM users WHERE email=?", email):
+        raise ValueError("email_taken")
+    uid = store.new_id("u")
+    with store.tx() as c:
+        c.execute("INSERT INTO users(id, email, name, pw, lang, created_at) VALUES(?,?,?,?,?,?)", (uid, email, name.strip(), auth.hash_pw(password), sess["user"]["lang"], time.time()))
+        c.execute("INSERT INTO members(org_id, user_id, role, client_id) VALUES(?,?,?,?)", (sess["org"]["id"], uid, role, client_id))
+    store.audit(sess["org"]["id"], sess["user"]["id"], "member_added", uid, {"email": email, "role": role})
+    return {"id": uid}
+
+
+# ---------------------------------------------------------------- clients and engagements
+def clients(sess) -> list[dict]:
+    cs = store.list_obj("clients", sess["org"]["id"])
+    if sess["role"] == "client":
+        cs = [c for c in cs if c["id"] == sess["client_id"]]
+    return cs
+
+
+def save_client(sess, data: dict, client_id: str | None = None) -> dict:
+    need(sess, "manage_clients")
+    c = {k: str(data.get(k) or "").strip()[:300] for k in ("name", "trn", "address", "emirate", "email", "industry")}
+    if not c["name"]:
+        raise ValueError("fields_required")
+    if c["trn"] and not re.fullmatch(r"1\d{14}", c["trn"]):
+        raise ValueError("trn_invalid")
+    cid = client_id or store.new_id("c")
+    if client_id and not store.get_obj("clients", sess["org"]["id"], client_id):
+        raise NotFound("client")
+    store.put_obj("clients", sess["org"]["id"], cid, c, created_at=time.time())
+    store.audit(sess["org"]["id"], sess["user"]["id"], "client_saved", cid, {"name": c["name"]})
+    return {"id": cid, **c}
+
+
+def _eng(sess, eid) -> dict:
+    e = store.get_obj("engagements", sess["org"]["id"], eid)
+    if not e:
+        raise NotFound("engagement")
+    if sess["role"] == "client" and e["client_id"] != sess["client_id"]:
+        raise NotFound("engagement")
+    e["id"] = eid
+    return e
+
+
+def engagements(sess) -> list[dict]:
+    es = store.list_obj("engagements", sess["org"]["id"])
+    if sess["role"] == "client":
+        es = [e for e in es if e["client_id"] == sess["client_id"]]
+    cs = {c["id"]: c for c in store.list_obj("clients", sess["org"]["id"])}
+    for e in es:
+        e["client_name"] = cs.get(e["client_id"], {}).get("name")
+        run = latest_run_raw(sess["org"]["id"], e["id"])
+        e["summary"] = run["summary"] if run else None
+        e["documents"] = store.q1("SELECT COUNT(*) n FROM documents WHERE org_id=? AND engagement_id=?", sess["org"]["id"], e["id"])["n"]
+    return es
+
+
+def create_engagement(sess, data: dict) -> dict:
+    need(sess, "create_engagement")
+    cid = data.get("client_id")
+    client = store.get_obj("clients", sess["org"]["id"], cid or "")
+    if not client:
+        raise NotFound("client")
+    ps, pe = data.get("period_start") or None, data.get("period_end") or None
+    for d in (ps, pe):
+        if d:
+            date.fromisoformat(d)
+    name = (data.get("name") or "").strip()[:200] or t(sess["user"]["lang"], "eng.default_name")
+    prefix = re.sub(r"[^A-Z]", "", client["name"].upper())[:3] or "ENG"
+    ref = f"{prefix}-{(pe or date.today().isoformat())[:7]}"
+    eid = store.new_id("e")
+    e = {"client_id": cid, "name": name, "period_start": ps, "period_end": pe, "status": "open", "ref": ref,
+         "created_by": sess["user"]["id"], "kind": data.get("kind") or "audit"}
+    store.put_obj("engagements", sess["org"]["id"], eid, e, client_id=cid, created_at=time.time())
+    store.audit(sess["org"]["id"], sess["user"]["id"], "engagement_created", eid, {"name": name})
+    return {"id": eid, **e}
+
+
+def engagement(sess, eid) -> dict:
+    e = _eng(sess, eid)
+    c = store.get_obj("clients", sess["org"]["id"], e["client_id"]) or {}
+    e["client"] = c
+    e["documents"] = documents(sess, eid)
+    return e
+
+
+# ---------------------------------------------------------------- documents and records
+def documents(sess, eid) -> list[dict]:
+    _eng(sess, eid)
+    out = []
+    for r in store.q("SELECT id, meta, created_at FROM documents WHERE org_id=? AND engagement_id=? ORDER BY created_at", sess["org"]["id"], eid):
+        m = store.unseal(r["meta"], f"docmeta:{sess['org']['id']}:{r['id']}")
+        m.update({"id": r["id"], "created_at": r["created_at"]})
+        out.append(m)
+    return out
+
+
+def upload(sess, eid, filename: str, data: bytes) -> dict:
+    need(sess, "upload")
+    e = _eng(sess, eid)
+    filename = os.path.basename(filename or "").strip()[:180] or "document"
+    err = ingest.validate(filename, data)
+    if err:
+        raise ValueError(err)
+    sha = hashlib.sha256(data).hexdigest()
+    if store.q1("SELECT 1 FROM documents WHERE org_id=? AND engagement_id=? AND sha256=?", sess["org"]["id"], eid, sha):
+        raise ValueError("file_duplicate")
+    client = store.get_obj("clients", sess["org"]["id"], e["client_id"]) or {}
+    did = store.new_id("d")
+    try:
+        result = ingest.ingest(filename, data, did, org_trn=client.get("trn") or None, org_name=client.get("name") or None)
+    except Exception as ex:  # noqa: BLE001 - a broken file is reported, never trusted
+        raise ValueError("file_unreadable") from ex
+    meta = {"filename": filename, "size": len(data), "kinds": result["kinds"], "parts": result["parts"], "records": len(result["records"]),
+            "uploaded_by": sess["user"]["name"], "sha256": sha}
+    org = sess["org"]["id"]
+    seq0 = (store.q1("SELECT COALESCE(MAX(seq),0) m FROM records WHERE org_id=? AND engagement_id=?", org, eid)["m"])
+    with store.tx() as c:
+        c.execute("INSERT INTO documents(id, org_id, engagement_id, meta, blob, sha256, created_at) VALUES(?,?,?,?,?,?,?)",
+                  (did, org, eid, store.seal(meta, f"docmeta:{org}:{did}"), store.seal(data, f"doc:{org}:{did}"), sha, time.time()))
+        for i, rec in enumerate(result["records"], start=1):
+            rid = f"r{seq0 + i}"
+            rec["id"], rec["doc_name"] = rid, filename
+            rec.pop("raw", None) if rec.get("single") else None
+            c.execute("INSERT INTO records(id, org_id, engagement_id, doc_id, data, seq) VALUES(?,?,?,?,?,?)",
+                      (f"{eid}:{rid}", org, eid, did, store.seal(rec, f"rec:{org}:{eid}:{rid}"), seq0 + i))
+    store.audit(org, sess["user"]["id"], "document_uploaded", f"{eid}/{did}", {"file": filename, "sha256": sha, "records": len(result["records"]), "kinds": result["kinds"]})
+    return {"id": did, **meta}
+
+
+def delete_document(sess, eid, did):
+    need(sess, "upload")
+    _eng(sess, eid)
+    org = sess["org"]["id"]
+    if not store.q1("SELECT 1 FROM documents WHERE org_id=? AND engagement_id=? AND id=?", org, eid, did):
+        raise NotFound("document")
+    with store.tx() as c:
+        c.execute("DELETE FROM records WHERE org_id=? AND engagement_id=? AND doc_id=?", (org, eid, did))
+        c.execute("DELETE FROM documents WHERE org_id=? AND engagement_id=? AND id=?", (org, eid, did))
+    store.audit(org, sess["user"]["id"], "document_deleted", f"{eid}/{did}")
+
+
+def document_file(sess, eid, did) -> tuple[str, bytes]:
+    _eng(sess, eid)
+    org = sess["org"]["id"]
+    r = store.q1("SELECT meta, blob FROM documents WHERE org_id=? AND engagement_id=? AND id=?", org, eid, did)
+    if not r:
+        raise NotFound("document")
+    meta = store.unseal(r["meta"], f"docmeta:{org}:{did}")
+    store.audit(org, sess["user"]["id"], "document_viewed", f"{eid}/{did}")
+    return meta["filename"], store.unseal(r["blob"], f"doc:{org}:{did}", raw=True)
+
+
+def records(sess, eid) -> list[dict]:
+    _eng(sess, eid)
+    org = sess["org"]["id"]
+    out = []
+    for r in store.q("SELECT id, data FROM records WHERE org_id=? AND engagement_id=? ORDER BY seq", org, eid):
+        rid = r["id"].split(":", 1)[1]
+        out.append(store.unseal(r["data"], f"rec:{org}:{eid}:{rid}"))
+    return out
+
+
+# ---------------------------------------------------------------- analysis runs
+def _ctx(sess, eid) -> dict:
+    e = _eng(sess, eid)
+    client = store.get_obj("clients", sess["org"]["id"], e["client_id"]) or {}
+    prof = profile(sess)
+    # Letters are written on behalf of the audited company, so the client's details are the sender.
+    org = {"name": client.get("name") or prof.get("name"), "trn": client.get("trn"), "address": client.get("address"), "email": client.get("email")}
+    return {"records": records(sess, eid), "documents": documents(sess, eid), "org": org, "client_name": client.get("name"),
+            "name": e["name"], "ref": e["ref"], "period_start": e.get("period_start"), "period_end": e.get("period_end"),
+            "signatory": prof.get("signatory") and (prof["signatory"] + (", " + prof["signatory_title"] if prof.get("signatory_title") else ""))}
+
+
+def run_analysis(sess, eid) -> dict:
+    need(sess, "run_analysis")
+    ctx = _ctx(sess, eid)
+    if not ctx["records"]:
+        raise ValueError("no_records")
+    run = agent.analyse_engagement(ctx)
+    org = sess["org"]["id"]
+    rid = store.new_id("x")
+    store.put_obj("runs", org, rid, run, engagement_id=eid, created_at=time.time())
+    store.audit(org, sess["user"]["id"], "analysis_run", eid, {"findings": run["summary"]["findings"], "checks_passed": run["summary"]["checks_passed"]})
+    return with_state(org, eid, run)
+
+
+def latest_run_raw(org, eid):
+    r = store.q1("SELECT id, data FROM runs WHERE org_id=? AND engagement_id=? ORDER BY created_at DESC LIMIT 1", org, eid)
+    return store.unseal(r["data"], f"runs:{org}:{r['id']}") if r else None
+
+
+def with_state(org, eid, run):
+    if not run:
+        return None
+    states = {r["finding_id"]: store.unseal(r["data"], f"fstate:{org}:{eid}:{r['finding_id']}")
+              for r in store.q("SELECT finding_id, data FROM finding_state WHERE org_id=? AND engagement_id=?", org, eid)}
+    for f in run["findings"]:
+        st = states.get(f["id"])
+        if st:
+            f["status"] = st.get("status", f["status"])
+            f["notes"] = st.get("notes", [])
+            f["review"] = st.get("review", f["review"])
+    return run
+
+
+def latest_run(sess, eid):
+    _eng(sess, eid)
+    return with_state(sess["org"]["id"], eid, latest_run_raw(sess["org"]["id"], eid))
+
+
+def update_finding(sess, eid, fid, data: dict) -> dict:
+    need(sess, "edit_findings")
+    _eng(sess, eid)
+    org = sess["org"]["id"]
+    row = store.q1("SELECT data FROM finding_state WHERE org_id=? AND engagement_id=? AND finding_id=?", org, eid, fid)
+    st = store.unseal(row["data"], f"fstate:{org}:{eid}:{fid}") if row else {"notes": []}
+    if data.get("status") in ("open", "investigating", "resolved", "dismissed"):
+        st["status"] = data["status"]
+    if data.get("review") in ("needs_review", "reviewed"):
+        st["review"] = data["review"]
+        st["reviewed_by"] = sess["user"]["name"]
+    note = (data.get("note") or "").strip()[:2000]
+    if note:
+        st.setdefault("notes", []).append({"text": note, "by": sess["user"]["name"], "at": time.time()})
+    store.run("INSERT OR REPLACE INTO finding_state(org_id, engagement_id, finding_id, data) VALUES(?,?,?,?)", org, eid, fid,
+              store.seal(st, f"fstate:{org}:{eid}:{fid}"))
+    store.audit(org, sess["user"]["id"], "finding_updated", f"{eid}/{fid}", {k: v for k, v in data.items() if k in ("status", "review")} | ({"note": True} if note else {}))
+    return st
+
+
+# ---------------------------------------------------------------- letters
+def _finding(sess, eid, fid):
+    run = latest_run(sess, eid)
+    f = next((x for x in (run or {}).get("findings", []) if x["id"] == fid), None)
+    if not f:
+        raise NotFound("finding")
+    return f
+
+
+def create_letter(sess, eid, fid, lang) -> dict:
+    need(sess, "draft_letters")
+    ctx = _ctx(sess, eid)
+    f = _finding(sess, eid, fid)
+    L = letters.draft(f, lang, ctx["org"], ctx["ref"], ctx.get("signatory"))
+    if L.get("error"):
+        raise ValueError(L["error"])
+    lid = store.new_id("l")
+    L.update({"engagement": eid, "drafted_by": sess["user"]["id"], "drafted_by_name": sess["user"]["name"], "history": [{"at": time.time(), "by": sess["user"]["name"], "action": "drafted"}]})
+    now = time.time()
+    store.put_obj("letters", sess["org"]["id"], lid, L, engagement_id=eid, finding_id=fid, created_at=now, updated_at=now)
+    store.audit(sess["org"]["id"], sess["user"]["id"], "letter_drafted", f"{eid}/{lid}", {"finding": fid, "lang": lang, "type": L["type"]})
+    return {"id": lid, **L}
+
+
+def list_letters(sess, eid) -> list[dict]:
+    _eng(sess, eid)
+    return store.list_obj("letters", sess["org"]["id"], "AND engagement_id=?", eid)
+
+
+def get_letter(sess, eid, lid) -> dict:
+    _eng(sess, eid)
+    L = store.get_obj("letters", sess["org"]["id"], lid)
+    if not L or L.get("engagement") != eid:
+        raise NotFound("letter")
+    L["id"] = lid
+    return L
+
+
+EDITABLE = ("subject", "paragraphs", "recipient", "sender", "signature", "deadline", "closing", "salutation")
+
+
+def edit_letter(sess, eid, lid, data: dict) -> dict:
+    need(sess, "draft_letters")
+    L = get_letter(sess, eid, lid)
+    if L["status"] == "approved":
+        raise ValueError("letter_locked")
+    for k in EDITABLE:
+        if k in data:
+            v = data[k]
+            L[k] = [str(x)[:4000] for x in v][:30] if isinstance(v, list) else str(v)[:4000]
+    # The amounts and references in the facts table are never editable: they come from the records.
+    L["gaps"] = [g for g in L.get("gaps", []) if not (
+        (g == "recipient_address" and not any("[" in s for s in L["recipient"][1:])) or
+        (g == "recipient" and "[" not in L["recipient"][0]) or (g == "signatory" and "[" not in L["signature"][0]))]
+    L.setdefault("history", []).append({"at": time.time(), "by": sess["user"]["name"], "action": "edited"})
+    store.put_obj("letters", sess["org"]["id"], lid, L, engagement_id=eid, finding_id=L["finding"], created_at=time.time(), updated_at=time.time())
+    store.audit(sess["org"]["id"], sess["user"]["id"], "letter_edited", f"{eid}/{lid}")
+    return L
+
+
+def approve_letter(sess, eid, lid) -> dict:
+    need(sess, "approve_letters")
+    L = get_letter(sess, eid, lid)
+    solo = store.q1("SELECT COUNT(*) n FROM members WHERE org_id=?", sess["org"]["id"])["n"] == 1
+    if L["drafted_by"] == sess["user"]["id"] and not solo:
+        raise Denied("maker_checker")
+    if any("[" in s for s in L["recipient"] + L["signature"] + L["sender"]):
+        raise ValueError("letter_has_gaps")
+    L["status"] = "approved"
+    L["approved_by"] = sess["user"]["name"]
+    L.setdefault("history", []).append({"at": time.time(), "by": sess["user"]["name"], "action": "approved"})
+    store.put_obj("letters", sess["org"]["id"], lid, L, engagement_id=eid, finding_id=L["finding"], created_at=time.time(), updated_at=time.time())
+    store.audit(sess["org"]["id"], sess["user"]["id"], "letter_approved", f"{eid}/{lid}")
+    return L
+
+
+def mark_sent(sess, eid, lid) -> dict:
+    need(sess, "approve_letters")
+    L = get_letter(sess, eid, lid)
+    if L["status"] != "approved":
+        raise ValueError("letter_not_approved")
+    L["status"] = "sent"
+    L.setdefault("history", []).append({"at": time.time(), "by": sess["user"]["name"], "action": "marked_sent"})
+    store.put_obj("letters", sess["org"]["id"], lid, L, engagement_id=eid, finding_id=L["finding"], created_at=time.time(), updated_at=time.time())
+    store.audit(sess["org"]["id"], sess["user"]["id"], "letter_marked_sent", f"{eid}/{lid}")
+    return L
+
+
+def letter_file(sess, eid, lid, fmt: str) -> tuple[str, str, bytes]:
+    need(sess, "export")
+    L = get_letter(sess, eid, lid)
+    name = f"{L['ref'].replace('/', '-')}-{L['lang']}"
+    store.audit(sess["org"]["id"], sess["user"]["id"], "letter_exported", f"{eid}/{lid}", {"format": fmt})
+    if fmt == "docx":
+        return name + ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", reports.docx_letter(L)
+    doc = reports.letter_html(L)
+    if fmt == "pdf":
+        pdf = reports.pdf_from_html(doc)
+        if pdf:
+            return name + ".pdf", "application/pdf", pdf
+    return name + ".html", "text/html; charset=utf-8", doc.encode()
+
+
+# ---------------------------------------------------------------- the agent
+def ask(sess, eid, question: str, lang: str) -> dict:
+    need(sess, "ask_agent")
+    question = (question or "").strip()[:2000]
+    if not question:
+        raise ValueError("question_empty")
+    ctx = _ctx(sess, eid)
+    run = latest_run(sess, eid)
+    org = sess["org"]["id"]
+    hist = [store.unseal(r["data"], f"chat:{org}:{eid}") for r in store.q("SELECT data FROM chat WHERE org_id=? AND engagement_id=? ORDER BY id DESC LIMIT 6", org, eid)][::-1]
+    ans = agent.answer(ctx, run, question, lang, hist)
+    now = time.time()
+    store.run("INSERT INTO chat(org_id, engagement_id, data, created_at) VALUES(?,?,?,?)", org, eid, store.seal({"role": "user", "text": question, "by": sess["user"]["name"], "at": now}, f"chat:{org}:{eid}"), now)
+    store.run("INSERT INTO chat(org_id, engagement_id, data, created_at) VALUES(?,?,?,?)", org, eid, store.seal({"role": "assistant", **{k: v for k, v in ans.items() if k != "letter"}, "at": now}, f"chat:{org}:{eid}"), now)
+    store.audit(org, sess["user"]["id"], "agent_asked", eid, {"chars": len(question)})
+    if ans.get("letter") and auth.allowed(sess, "draft_letters"):
+        f = ans["cites"][0]["finding"]
+        ans["letter_id"] = create_letter(sess, eid, f, lang)["id"]
+    ans.pop("letter", None)
+    return ans
+
+
+def chat_history(sess, eid) -> list[dict]:
+    _eng(sess, eid)
+    org = sess["org"]["id"]
+    return [store.unseal(r["data"], f"chat:{org}:{eid}") for r in store.q("SELECT data FROM chat WHERE org_id=? AND engagement_id=? ORDER BY id", org, eid)]
+
+
+# ---------------------------------------------------------------- exports
+def workpapers(sess, eid, lang) -> tuple[str, bytes]:
+    need(sess, "export")
+    ctx = _ctx(sess, eid)
+    run = latest_run(sess, eid)
+    if not run:
+        raise ValueError("no_run")
+    store.audit(sess["org"]["id"], sess["user"]["id"], "workpapers_exported", eid, {"lang": lang})
+    return f"{ctx['ref']}-workpapers-{lang}.xlsx", reports.xlsx_workpapers(ctx, run, lang)
+
+
+def report(sess, eid, lang, fmt) -> tuple[str, str, bytes]:
+    need(sess, "export")
+    ctx = _ctx(sess, eid)
+    run = latest_run(sess, eid)
+    if not run:
+        raise ValueError("no_run")
+    doc = reports.report_html(ctx, run, lang)
+    store.audit(sess["org"]["id"], sess["user"]["id"], "report_exported", eid, {"lang": lang, "format": fmt})
+    if fmt == "pdf":
+        pdf = reports.pdf_from_html(doc)
+        if pdf:
+            return f"{ctx['ref']}-audit-summary-{lang}.pdf", "application/pdf", pdf
+    return f"{ctx['ref']}-audit-summary-{lang}.html", "text/html; charset=utf-8", doc.encode()
+
+
+# ---------------------------------------------------------------- demo company
+def load_demo(sess, lang) -> dict:
+    """A fictional UAE company with a month of records, so anyone can see the agent work."""
+    need(sess, "create_engagement")
+    if not os.path.isdir(DEMO_DIR) or not os.listdir(DEMO_DIR):
+        from demo import make_demo  # noqa: PLC0415
+        make_demo.make()
+    c = save_client(sess, {"name": "Rimal Trading LLC", "trn": "100111222300003", "address": "Office 1204, Bay Square, Business Bay, Dubai, UAE",
+                           "emirate": "Dubai", "email": "finance@rimal-trading.example", "industry": t(lang, "demo.industry")})
+    e = create_engagement(sess, {"client_id": c["id"], "name": t(lang, "demo.engagement"), "period_start": "2026-10-01", "period_end": "2026-10-31"})
+    for fn in sorted(os.listdir(DEMO_DIR)):
+        with open(os.path.join(DEMO_DIR, fn), "rb") as f:
+            upload(sess, e["id"], fn, f.read())
+    return e
+
+
+def audit_log(sess, eid=None):
+    need(sess, "view_audit_log")
+    return {"entries": store.audit_list(sess["org"]["id"], 400, eid), "verify": store.audit_verify(sess["org"]["id"])}
+
+
+def payload_json(obj) -> bytes:
+    return json.dumps(obj, ensure_ascii=False, default=str).encode()
