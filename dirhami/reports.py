@@ -280,7 +280,8 @@ def pdf_from_html(doc: str) -> bytes | None:
             f.write(doc)
             tmp = f.name
         with sync_playwright() as p:
-            b = p.chromium.launch()
+            exe = os.environ.get("DIRHAMI_CHROMIUM")
+            b = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
             page = b.new_page()
             page.goto("file://" + tmp, wait_until="load")
             page.evaluate("document.fonts.ready")

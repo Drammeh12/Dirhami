@@ -1,0 +1,85 @@
+# Dirhami
+
+**The AI audit and financial operations agent for UAE finance teams.** Dirhami reads scattered financial documents, reconciles them, checks UAE VAT, finds what does not add up, explains every finding with the records behind it, and drafts the audit summary and the claim letter. In English, Arabic and French.
+
+Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
+
+## What it does
+
+| Capability | What happens |
+|---|---|
+| Document intelligence | Reads PDF statements, Excel and CSV ledgers, invoice registers, single tax invoices and payment-provider settlement reports in English, Arabic or French. Recognises each file from its contents, normalises dates, amounts (Arabic-Indic digits too) and currencies, and keeps the file, page and row of every record. |
+| Reconciliation | Bank vs ledger, customer invoices vs receipts, supplier invoices vs payments, card payouts vs deposits, invoice documents vs registers. Every match records the rule that made it. |
+| UAE VAT | Treatment by date from versioned rules (`dirhami/rules/uae_vat.json`, including Cabinet Decision No. 149 of 2026): standard-rated by emirate, zero-rated exports, exempt, reverse charge on imports, blocked input tax, tax-invoice checks, draft VAT201 with the working for every line. |
+| Audit | Engagements per client and period, evidence-linked findings with explainable risk scores, statuses and reviewer notes, risk-based sampling, a hash-chained audit trail. |
+| Financial analysis | Cash flow, receivables ageing, revenue and spending breakdowns, a 30-day forecast with every assumption written out, health indicators. |
+| Reporting and letters | Audit summary (PDF), workpapers (Excel), and evidence-based claim, refund, enquiry and VAT letters (PDF, Word) in three languages, with a maker-checker approval. Nothing is ever sent automatically. |
+
+## The rule that matters
+
+**Numbers are computed by deterministic code; the language model never produces a figure.** The agent chooses tools, runs them and explains results. If a language model is connected and phrases an answer, every number in that answer is compared with the tool results and the answer is withheld if anything does not match (`agent.verify_numbers`). Before results are shown, an independent validation step recomputes them a second way.
+
+## Run it
+
+```bash
+pip install -r requirements.txt          # pdfplumber, openpyxl, cryptography, playwright (for PDFs)
+python -m dirhami.server                 # http://localhost:8080
+```
+
+Create an account, choose **Load the sample company**, then **Run analysis**.
+
+With Docker: `docker build -t dirhami . && docker run -p 8080:8080 -v $PWD/data:/app/data dirhami`. On Bash Cloud, connect the repository; it is detected from the Dockerfile. Give it a disk so data survives deploys.
+
+### Settings
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | HTTP port (default 8080) |
+| `DIRHAMI_DATA_DIR` | Where the database and documents live (falls back to `BASHCLOUD_DISK_PATH`, then `./data`) |
+| `DIRHAMI_DATA_KEY` | 32-byte base64 master key for encryption at rest. Without it a key file is created next to the data; set it in production. |
+| `ANTHROPIC_API_KEY`, `DIRHAMI_MODEL` | Optional: a language model for open questions (Anthropic Messages API with tool use) |
+| `DIRHAMI_LLM_BASE_URL`, `DIRHAMI_LLM_KEY` | Optional: any OpenAI-compatible endpoint instead, such as an ObeyMe gateway |
+| `DIRHAMI_CHROMIUM` | Path to Chromium for PDF rendering (set in the Dockerfile) |
+| `DIRHAMI_IDLE_MINUTES` | Session idle timeout (default 30) |
+
+## Tests
+
+```bash
+python -m unittest tests.test_e2e -v
+```
+
+Covers the full journey over HTTP (sample company, analysis, agent in three languages, letters, exports), isolation between organisations, maker-checker, role limits, file validation, account lockout, the figure guard and VAT recoverability.
+
+## Layout
+
+```
+dirhami/money.py      exact decimal money, fils rounding, CBUAE peg, rate tables
+dirhami/ingest.py     reading and classifying documents, normalising records
+dirhami/recon.py      deterministic reconciliation
+dirhami/vat.py        UAE VAT engine and draft VAT201 (rules in rules/uae_vat.json)
+dirhami/findings.py   evidence-linked findings, risk scores, audit sampling
+dirhami/analysis.py   cash flow, ageing, forecast, indicators
+dirhami/letters.py    evidence-based letters in EN/AR/FR
+dirhami/agent.py      the agent: tools, trace, validation, questions, figure guard
+dirhami/llm.py        optional language model (Anthropic or OpenAI-compatible)
+dirhami/reports.py    Excel, Word and PDF exports
+dirhami/store.py      SQLite, AES-256-GCM encryption at rest, chained audit trail
+dirhami/auth.py       scrypt passwords, sessions, lockout, roles
+dirhami/service.py    engagement operations with permission checks
+dirhami/server.py     HTTP server, security headers, API
+web/                  the website and app (no build step), i18n/en|ar|fr.json
+demo/make_demo.py     the synthetic Dubai sample company
+```
+
+## Honest limits
+
+Dirhami is a prototype. It is not approved by the Federal Tax Authority and does not file returns. Its output assists professionals and is not an audit opinion. Live bank and payment-provider connections, continuous monitoring and e-invoicing (PINT AE) ingestion are on the roadmap, not in this version. The sample company and everything in it are fictional.
+
+## Sources for the UAE rules
+
+- Federal Decree-Law No. 8 of 2017 on VAT and its Executive Regulation, as amended by Cabinet Decision No. 149 of 2026 ([KPMG summary](https://kpmg.com/ae/en/insights/tax-insights/Cabinet-Decision-149-of-2026-aending-certain-provisions-of-the-vat-executive-regulation.html))
+- VAT201 return boxes ([Oracle NetSuite UAE VAT report guide](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1525341408.html), [FTA](https://tax.gov.ae/en/content/filing.vat.returns.and.making.payments.aspx))
+- Tax invoice contents ([Xero UAE guide](https://www.xero.com/ae/guides/uae-vat-invoice-requirements/)); blocked input tax ([Tally guide](https://tallysolutions.com/mena/uae-vat/blocked-input-vat-uae/))
+- Phased e-invoicing from 1 January 2027 ([KPMG](https://kpmg.com/us/en/taxnewsflash/news/2026/07/tnf-uae-phased-implementation-of-e-invoicing-beginning-january-1-2027.html))
+
+Fonts: IBM Plex Sans and IBM Plex Sans Arabic, SIL Open Font License (`web/fonts/OFL.txt`).

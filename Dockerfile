@@ -1,0 +1,13 @@
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DIRHAMI_CHROMIUM=/usr/bin/chromium
+# Chromium renders the PDF reports and letters, including correctly shaped Arabic.
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+RUN useradd -r -u 10001 dirhami && mkdir -p /app/data && chown -R dirhami /app/data
+USER dirhami
+EXPOSE 8080
+HEALTHCHECK CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8080')+'/health')"
+CMD ["python", "-m", "dirhami.server"]
