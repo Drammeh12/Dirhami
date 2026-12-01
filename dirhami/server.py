@@ -22,6 +22,7 @@ COOKIE = "dh_s"
 PAGES = {"/", "/about", "/features", "/how-it-works", "/security", "/faq", "/contact", "/privacy", "/terms", "/signin", "/register", "/app"}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
        "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+PRINT_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 MAX_JSON = 1_000_000
 _hits: dict = {}
 
@@ -44,13 +45,14 @@ class H(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------ plumbing
     def _headers(self, status, ctype, length, extra=None):
+        extra = dict(extra or {})
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(length))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Content-Security-Policy", (extra or {}).pop("X-CSP", None) or CSP)
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         if self._https():
@@ -254,7 +256,7 @@ class H(BaseHTTPRequestHandler):
                 if rest[2] in ("docx", "pdf", "html") and method == "GET":
                     name, ctype, data = svc.letter_file(sess, eid, lid, rest[2])
                     disp = "inline" if rest[2] == "html" else "attachment"
-                    return self.send(200, data, ctype, {"Content-Disposition": f"{disp}; filename*=UTF-8''{urllib.parse.quote(name)}", "Cache-Control": "no-store"})
+                    return self.send(200, data, ctype, {"Content-Disposition": f"{disp}; filename*=UTF-8''{urllib.parse.quote(name)}", "Cache-Control": "no-store", "X-CSP": PRINT_CSP})
             if rest == ["ask"] and method == "POST":
                 if limited("ask:" + sess["user"]["id"], 40, 300):
                     return self.err(429, "rate_limited")
@@ -269,7 +271,7 @@ class H(BaseHTTPRequestHandler):
             if len(rest) == 1 and rest[0] in ("report.pdf", "report.html") and method == "GET":
                 name, ctype, data = svc.report(sess, eid, lang, rest[0].split(".")[1])
                 disp = "inline" if name.endswith(".html") else "attachment"
-                return self.send(200, data, ctype, {"Content-Disposition": f"{disp}; filename*=UTF-8''{urllib.parse.quote(name)}", "Cache-Control": "no-store"})
+                return self.send(200, data, ctype, {"Content-Disposition": f"{disp}; filename*=UTF-8''{urllib.parse.quote(name)}", "Cache-Control": "no-store", "X-CSP": PRINT_CSP})
             if rest == ["audit"] and method == "GET":
                 return self.json(200, svc.audit_log(sess, eid))
         return self.err(404, "not_found")

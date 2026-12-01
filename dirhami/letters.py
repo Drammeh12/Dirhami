@@ -308,12 +308,14 @@ def draft(finding: dict, lang: str, org: dict, engagement_ref: str, signatory: s
             attachments.append(e["doc_name"])
     attachments = list(dict.fromkeys(attachments))
     today = today or date.today()
-    body = [p.format(**{k: (v or "") for k, v in vals.items()}) for p in paras]
+    import re as _re
+    iso = (lambda v: f"\u2068{v}\u2069" if _re.search(r"[A-Za-z]", str(v)) else v) if lang == "ar" else (lambda v: v)
+    body = [p.format(**{k: iso(v or "") for k, v in vals.items()}) for p in paras]
     return {
         "type": lt, "finding": finding["id"], "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
         "sender": [s for s in sender if s], "recipient": [recipient_label, lab["gap_address"]],
         "date_label": lab["date"], "date": fdate(today.isoformat(), lang), "ref_label": lab["our_ref"], "ref": f"{engagement_ref}/{finding['id'][-6:].upper()}",
-        "subject_label": lab["subject"], "subject": subject.format(**{k: (v or "") for k, v in vals.items()}),
+        "subject_label": lab["subject"], "subject": subject.format(**{k: iso(v or "") for k, v in vals.items()}),
         "salutation": lab["salutation"], "paragraphs": body, "details_label": lab["details"], "facts": facts_rows,
         "deadline": lab["deadline"], "evidence_note": lab["evidence_note"] if attachments else "",
         "attachments_label": lab["attachments"], "attachments": attachments, "closing": lab["closing"],

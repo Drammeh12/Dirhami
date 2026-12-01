@@ -270,16 +270,26 @@ def pdf_from_html(doc: str) -> bytes | None:
         from playwright.sync_api import sync_playwright
     except Exception:  # noqa: BLE001
         return None
+    import tempfile
     base = "file://" + WEB
     doc = doc.replace("url('/fonts/", f"url('{base}/fonts/").replace('src="/img/', f'src="{base}/img/')
+    tmp = None
     try:
+        # Loaded from a file so that the bundled Arabic font and the logo can be read.
+        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+            f.write(doc)
+            tmp = f.name
         with sync_playwright() as p:
             b = p.chromium.launch()
             page = b.new_page()
-            page.set_content(doc, wait_until="load")
-            page.wait_for_timeout(150)
+            page.goto("file://" + tmp, wait_until="load")
+            page.evaluate("document.fonts.ready")
+            page.wait_for_timeout(100)
             pdf = page.pdf(format="A4", print_background=True, margin={"top": "16mm", "bottom": "16mm", "left": "15mm", "right": "15mm"})
             b.close()
             return pdf
     except Exception:  # noqa: BLE001
         return None
+    finally:
+        if tmp:
+            os.unlink(tmp)

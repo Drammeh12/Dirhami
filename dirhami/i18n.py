@@ -23,7 +23,13 @@ def t(lang: str, key: str, **params) -> str:
     s = bundle(lang).get(key)
     if s is None:
         s = bundle("en").get(key, key)
-    return re.sub(r"\{(\w+)\}", lambda m: str(params.get(m.group(1), m.group(0))), s)
+    def put(m):
+        v = params.get(m.group(1))
+        if v is None:
+            return m.group(0)
+        # In Arabic, isolate inserted values so English names, references and amounts keep their own direction.
+        return f"\u2068{v}\u2069" if lang == "ar" and re.search(r"[A-Za-z]", str(v)) else str(v)
+    return re.sub(r"\{(\w+)\}", put, s)
 
 
 def has(lang: str, key: str) -> bool:

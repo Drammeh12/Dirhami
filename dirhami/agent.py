@@ -106,11 +106,10 @@ def analyse_engagement(ctx: dict) -> dict:
         "payable": V["return"]["14"]["vat"]}}) or {"lines": [], "return": {}}
     A = tr.step("analyse_finances", lambda: analysis.analyse(records, R, V), lambda A: {"code": "trace.analyse_finances",
                 "params": {"days": A.get("basis", {}).get("days", 0)}}) or {}
-    checks = tr.step("validate_totals", lambda: validate(records, R, V, A), lambda c: {"code": "trace.validate_totals",
-                     "params": {"passed": sum(1 for x in c if x["ok"]), "total": len(c)}}) or []
     fs = tr.step("detect_findings", lambda: F.build(records, R, V, org), lambda fs: {"code": "trace.detect_findings",
                  "params": {"n": len(fs), "high": sum(1 for f in fs if f["severity"] == "high")}}) or []
-    checks.append(_check_findings(fs, records))
+    checks = tr.step("validate_totals", lambda: validate(records, R, V, A) + [_check_findings(fs, records)], lambda c: {"code": "trace.validate_totals",
+                     "params": {"passed": sum(1 for x in c if x["ok"]), "total": len(c)}}) or []
     S = tr.step("risk_sample", lambda: F.sample(records, fs, 8), lambda S: {"code": "trace.risk_sample",
                 "params": {"n": S.get("sample_size", 0), "population": S.get("population", 0), "coverage": S.get("coverage", "0")}}) or {}
     money_types = {"underpayment", "overdue_receivable", "duplicate_payment", "supplier_overpayment", "missing_payout", "customer_overpayment"}
