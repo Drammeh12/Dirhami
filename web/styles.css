@@ -635,3 +635,6 @@ a.kcard:hover { text-decoration: none; border-color: #c9d6f7; }
 .steps-ol { padding-inline-start: 22px; display: grid; gap: 8px; }
 .steps-ol li::marker { color: var(--teal-ink); font-weight: 700; }
 .bot[hidden] { display: none; }
+.bot-panel[hidden], .bot-nudge[hidden] { display: none; }
+/* Out of the way while a video or a form is open */
+body:has(.modal-bg) .bot { display: none; }

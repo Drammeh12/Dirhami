@@ -856,7 +856,9 @@
   function botChips() {
     const chip = (label, fn) => h("button", { type: "button", class: "bot-chip", onclick: fn }, label);
     if (!ME) return [chip(t("bot.c_demo"), () => { toggleBot(false); demoModal(); }), chip(t("bot.c_try"), () => { toggleBot(false); go("/register"); }),
-      chip(t("bot.c_how"), () => { toggleBot(false); go("/how-it-works"); }), chip(t("nav.signin"), () => { toggleBot(false); go("/signin"); })];
+      chip(t("bot.c_how"), () => { toggleBot(false); go("/how-it-works"); }), chip(t("nav.about"), () => { toggleBot(false); go("/about"); }),
+      chip(t("nav.security"), () => { toggleBot(false); go("/security"); }), chip(t("nav.privacy"), () => { toggleBot(false); go("/privacy"); }),
+      chip(t("nav.signin"), () => { toggleBot(false); go("/signin"); })];
     const inEng = E && location.pathname.startsWith("/app/e/");
     if (!inEng) {
       const out = [];
