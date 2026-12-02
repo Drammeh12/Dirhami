@@ -100,7 +100,7 @@ class E2E(unittest.TestCase):
         self.assertIn("review_high", acts)
         self.assertNotIn("request_document", acts)  # the sample has every core document
         # Ask the agent in three languages.
-        for lang, q in (("en", "Why is INV-2026-0142 flagged?"), ("ar", "لماذا أُشير إلى الفاتورة INV-2026-0142؟"), ("fr", "Explique la situation de TVA")):
+        for lang, q in (("en", "Why is INV-2026-0142 flagged?"), ("ar", "لماذا أُشير إلى الفاتورة INV-2026-0142؟"), ("en", "Explain the VAT position")):
             s, ans, _ = a.call("POST", f"/api/engagements/{eid}/ask", {"question": q, "lang": lang})
             self.assertEqual(s, 200, ans)
             self.assertTrue(ans["trace"])
@@ -128,9 +128,9 @@ class E2E(unittest.TestCase):
         s, x, h = a.call("GET", f"/api/engagements/{eid}/workpapers.xlsx?lang=ar")
         self.assertEqual(s, 200)
         self.assertTrue(x.startswith(b"PK"))
-        s, rep, h = a.call("GET", f"/api/engagements/{eid}/report.html?lang=fr")
+        s, rep, h = a.call("GET", f"/api/engagements/{eid}/report.html?lang=ar")
         self.assertEqual(s, 200)
-        self.assertIn("Synthèse d&#x27;audit".encode(), rep)
+        self.assertIn('lang="ar" dir="rtl"'.encode(), rep)
         # Findings keep their status across re-runs.
         fid = types["underpayment"]["id"]
         a.call("PUT", f"/api/engagements/{eid}/findings/{fid}", {"status": "investigating", "note": "Called the customer's finance team."})

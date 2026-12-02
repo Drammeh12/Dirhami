@@ -6,7 +6,7 @@ import json
 import os
 import re
 
-LANGS = ("en", "ar", "fr")
+LANGS = ("en", "ar")  # French is kept in the code base but not offered
 _DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "i18n")
 _cache: dict = {}
 

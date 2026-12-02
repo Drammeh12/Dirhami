@@ -1,7 +1,7 @@
-/* Dirhami web app: public site and application in one page, English, Arabic and French. */
+/* Dirhami web app: public site and application in one page, in English and Arabic. */
 (() => {
   "use strict";
-  const LANGS = { en: "English", ar: "العربية", fr: "Français" };
+  const LANGS = { en: "English", ar: "العربية" };
   const MONTHS = {
     en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
@@ -130,13 +130,15 @@
       if (p.startsWith("/app")) {
         if (!ME) { try { ME = await api("GET", "/api/me"); } catch { return go("/signin", true); } }
         if (ME.user.lang !== LANG && !store.get("dh_lang_set")) { await loadLang(ME.user.lang); }
-        return await renderApp(p);
+        await renderApp(p);
+        return agentSync();
       }
       const pages = { "/": home, "/features": features, "/how-it-works": how, "/security": security, "/about": about, "/faq": faq,
         "/contact": contact, "/privacy": privacy, "/terms": terms, "/signin": signin, "/register": register };
       const fn = pages[p] || home;
       document.title = p === "/" ? `Dirhami: ${t("brand.tagline")}` : `${fn.title ? t(fn.title) : ""} · Dirhami`;
       root.replaceChildren(...fn());
+      agentSync();
     } catch (e) {
       root.replaceChildren(h("div", { class: "auth" }, h("div", { class: "card" }, h("p", {}, errText(e)), h("button", { class: "btn", onclick: () => render() }, t("app.retry")))));
     }
@@ -773,6 +775,125 @@
         const b = label[a.type] && allowed(a) ? h("button", { class: "btn ghost small", onclick: () => doAction(a, b) }, t(label[a.type])) : null;
         return h("li", {}, h("span", {}, actionText(a)), b);
       })));
+  }
+
+  // ------------------------------------------------------------ the floating agent
+  // A small robot in the corner, always ready. Tap it and it greets you, says what it knows about
+  // the current records, and offers to reconcile, audit, check VAT or answer a question.
+  function robotSvg(cls) {
+    const s = svgEl("svg", { viewBox: "0 0 120 120", class: "robot " + (cls || ""), "aria-hidden": "true" },
+      svgEl("defs", {},
+        svgEl("linearGradient", { id: "rbHead", x1: "0", y1: "0", x2: "0", y2: "1" }, svgEl("stop", { offset: "0", "stop-color": "#ffffff" }), svgEl("stop", { offset: "1", "stop-color": "#d9e1f0" })),
+        svgEl("linearGradient", { id: "rbVisor", x1: "0", y1: "0", x2: "0", y2: "1" }, svgEl("stop", { offset: "0", "stop-color": "#102a78" }), svgEl("stop", { offset: "1", "stop-color": "#07133f" })),
+        svgEl("radialGradient", { id: "rbEye" }, svgEl("stop", { offset: "0", "stop-color": "#c9fff3" }), svgEl("stop", { offset: "1", "stop-color": "#3fe0c5" }))),
+      svgEl("line", { x1: 60, y1: 24, x2: 60, y2: 11, stroke: "#9fb0d6", "stroke-width": 3, "stroke-linecap": "round" }),
+      svgEl("path", { class: "rb-spark", d: "M60 1 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6z", fill: "#3fe0c5" }),
+      svgEl("rect", { x: 11, y: 50, width: 14, height: 30, rx: 7, fill: "#2457f5" }),
+      svgEl("rect", { x: 95, y: 50, width: 14, height: 30, rx: 7, fill: "#2457f5" }),
+      svgEl("rect", { x: 20, y: 24, width: 80, height: 76, rx: 36, fill: "url(#rbHead)", stroke: "#c3cde3", "stroke-width": 1.5 }),
+      svgEl("rect", { x: 31, y: 41, width: 58, height: 42, rx: 20, fill: "url(#rbVisor)" }),
+      svgEl("path", { d: "M38 48 q10 -5 22 -4", stroke: "#ffffff", "stroke-opacity": ".35", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
+      svgEl("g", { class: "rb-eyes" },
+        svgEl("rect", { x: 43, y: 53, width: 11, height: 17, rx: 5.5, fill: "url(#rbEye)" }),
+        svgEl("rect", { x: 66, y: 53, width: 11, height: 17, rx: 5.5, fill: "url(#rbEye)" })),
+      svgEl("ellipse", { cx: 60, cy: 108, rx: 22, ry: 6, fill: "#0b2266", opacity: ".18" }));
+    return s;
+  }
+  const BOT = { el: null, open: false, msgs: [], key: "" };
+  function agentSync() {
+    const p = location.pathname;
+    const hide = /^\/(signin|register)$/.test(p) || p.startsWith("/app/setup") || /\/ask$/.test(p);
+    if (!BOT.el) {
+      BOT.btn = h("button", { class: "bot-btn", type: "button", "aria-expanded": "false", onclick: () => toggleBot() }, h("span", { class: "bot-ring" }), robotSvg());
+      BOT.nudge = h("div", { class: "bot-nudge", hidden: true }, "");
+      BOT.panel = h("div", { class: "bot-panel", role: "dialog", "aria-modal": "false", hidden: true });
+      BOT.el = h("div", { class: "bot" }, BOT.panel, BOT.nudge, BOT.btn);
+      document.body.append(BOT.el);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && BOT.open) toggleBot(false); });
+    }
+    BOT.el.hidden = hide;
+    BOT.el.classList.toggle("in-app", p.startsWith("/app"));
+    BOT.btn.setAttribute("aria-label", t("bot.open"));
+    const key = (E && E.id) + "|" + LANG + "|" + (ME ? "in" : "out");
+    if (key !== BOT.key) { BOT.key = key; BOT.msgs = []; if (BOT.open) drawBot(); }
+    if (!hide && !BOT.open && !store.get("dh_bot_seen")) {
+      BOT.nudge.textContent = t("bot.nudge"); BOT.nudge.hidden = false;
+      clearTimeout(BOT.nt); BOT.nt = setTimeout(() => { BOT.nudge.hidden = true; }, 6000);
+    }
+  }
+  function toggleBot(force) {
+    BOT.open = force === undefined ? !BOT.open : force;
+    BOT.panel.hidden = !BOT.open; BOT.nudge.hidden = true;
+    BOT.btn.setAttribute("aria-expanded", String(BOT.open));
+    BOT.el.classList.toggle("open", BOT.open);
+    store.set("dh_bot_seen", "1");
+    if (BOT.open) drawBot();
+  }
+  function botGreeting() {
+    if (!ME) return [t("bot.hi_public")];
+    const lines = [t("bot.hi", { name: firstName(), org: ME.org.name })];
+    const inEng = E && location.pathname.startsWith("/app/e/");
+    if (!inEng) lines.push(t(ENGS && ENGS.length ? "bot.ctx_pick" : "bot.ctx_none"));
+    else if (!E.eng.documents.length) lines.push(t("bot.ctx_nodocs", { client: E.eng.client.name }));
+    else if (!E.run) lines.push(t("bot.ctx_ready", { client: E.eng.client.name }));
+    else if (E.run.summary.findings !== null && E.run.summary.findings !== undefined) lines.push(t("bot.ctx_found", { client: E.eng.client.name, n: E.run.summary.findings, high: E.run.summary.high }));
+    else lines.push(t("bot.ctx_partial", { client: E.eng.client.name }));
+    return lines;
+  }
+  function botChips() {
+    const chip = (label, fn) => h("button", { type: "button", class: "bot-chip", onclick: fn }, label);
+    if (!ME) return [chip(t("bot.c_demo"), () => { toggleBot(false); demoModal(); }), chip(t("bot.c_try"), () => { toggleBot(false); go("/register"); }),
+      chip(t("bot.c_how"), () => { toggleBot(false); go("/how-it-works"); }), chip(t("nav.signin"), () => { toggleBot(false); go("/signin"); })];
+    const inEng = E && location.pathname.startsWith("/app/e/");
+    if (!inEng) {
+      const out = [];
+      if (ENGS && ENGS.length) out.push(chip(t("bot.c_open", { name: ENGS[0].client_name }), () => { toggleBot(false); go(`/app/e/${ENGS[0].id}/overview`); }));
+      if (ME.can.includes("create_engagement")) out.push(chip(t("bot.c_new"), () => { toggleBot(false); newEngagement(); }), chip(t("bot.c_sample"), async () => {
+        toggleBot(false); try { const e = await api("POST", `/api/demo?lang=${LANG}`, {}); ENGS = null; cur.set(e.id); go(`/app/e/${e.id}/documents`); } catch (err) { toast(errText(err)); }
+      }));
+      return out;
+    }
+    if (!E.eng.documents.length) return [chip(t("task.upload"), () => { toggleBot(false); go(`/app/e/${E.id}/documents`); })];
+    const out = [];
+    if (ME.can.includes("run_analysis")) {
+      [["reconcile", "reconcile"], ["audit", "findings"], ["vat", "vat"]].forEach(([task, need]) => {
+        if (!done(need)) out.push(chip(t("task.do_" + task), () => { toggleBot(false); runTask(task); }));
+      });
+    }
+    if (done("reconcile")) out.push(chip(t("bot.q_discrepancies"), () => botAsk(t("bot.q_discrepancies"))));
+    if (done("findings")) out.push(chip(t("bot.q_summary"), () => botAsk(t("bot.q_summary"))), chip(t("bot.q_owe"), () => botAsk(t("bot.q_owe"))));
+    if (done("findings") && ME.can.includes("draft_letters")) out.push(chip(t("bot.q_letter"), () => botAsk(t("bot.q_letter"))));
+    return out;
+  }
+  function drawBot() {
+    const head = h("div", { class: "bot-head" }, robotSvg("mini"), h("div", {}, h("b", {}, t("bot.title")), h("span", {}, ME && ME.model ? t("app.model_on") : t("bot.ready"))),
+      h("button", { class: "icon-btn", type: "button", "aria-label": t("bot.close"), onclick: () => toggleBot(false) }, icon("close")));
+    const log = h("div", { class: "bot-log", "aria-live": "polite" },
+      botGreeting().map((x) => h("div", { class: "bot-msg", dir: "auto" }, x)),
+      BOT.msgs.map((m) => h("div", { class: "bot-msg " + (m.me ? "me" : ""), dir: "auto" }, m.text,
+        m.task && ME.can.includes("run_analysis") ? h("button", { class: "btn teal small", type: "button", onclick: () => { toggleBot(false); runTask(m.task); } }, t("task.do_" + m.task)) : null,
+        m.more ? link(`/app/e/${E.id}/ask`, [t("bot.open_ask"), " ", h("span", { class: "flip" }, "→")], "small") : null)));
+    const chips = h("div", { class: "bot-chips" }, botChips());
+    let form = null;
+    if (ME && E && location.pathname.startsWith("/app/e/") && E.eng.documents.length) {
+      const input = h("input", { class: "in", placeholder: t("bot.ask_ph"), "aria-label": t("bot.ask_ph"), maxlength: 500 });
+      form = h("form", { class: "bot-form", onsubmit: (e) => { e.preventDefault(); const q = input.value.trim(); if (q) botAsk(q); } }, input,
+        h("button", { class: "btn small", type: "submit" }, t("ask.send")));
+    }
+    BOT.panel.setAttribute("aria-label", t("bot.title"));
+    BOT.panel.replaceChildren(head, log, chips, form || "");
+    log.scrollTop = log.scrollHeight;
+  }
+  async function botAsk(q) {
+    BOT.msgs.push({ me: true, text: q }, { text: t("bot.thinking"), wait: true });
+    drawBot();
+    try {
+      const r = await api("POST", `/api/engagements/${E.id}/ask`, { question: q, lang: LANG });
+      const task = (r.actions || []).find((a) => a.type === "run_task");
+      BOT.msgs[BOT.msgs.length - 1] = { text: r.text, task: task && task.task, more: true };
+      E.chat = null;
+    } catch (err) { BOT.msgs[BOT.msgs.length - 1] = { text: errText(err) }; }
+    drawBot();
   }
 
   // ------------------------------------------------------------ setup after sign-up

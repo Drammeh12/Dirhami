@@ -1,6 +1,6 @@
 # Dirhami
 
-**The AI audit and financial operations agent for UAE finance teams.** Dirhami reads scattered financial documents, reconciles them, checks UAE VAT, finds what does not add up, explains every finding with the records behind it, and drafts the audit summary and the claim letter. In English, Arabic and French.
+**The AI audit and financial operations agent for UAE finance teams.** Dirhami reads scattered financial documents, reconciles them, checks UAE VAT, finds what does not add up, explains every finding with the records behind it, and drafts the audit summary and the claim letter. In English and Arabic.
 
 Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
 
@@ -8,12 +8,12 @@ Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
 
 | Capability | What happens |
 |---|---|
-| Document intelligence | Reads PDF statements, Excel and CSV ledgers, invoice registers, single tax invoices and payment-provider settlement reports in English, Arabic or French. Recognises each file from its contents, normalises dates, amounts (Arabic-Indic digits too) and currencies, and keeps the file, page and row of every record. |
+| Document intelligence | Reads PDF statements, Excel and CSV ledgers, invoice registers, single tax invoices and payment-provider settlement reports in English or Arabic. Recognises each file from its contents, normalises dates, amounts (Arabic-Indic digits too) and currencies, and keeps the file, page and row of every record. |
 | Reconciliation | Bank vs ledger, customer invoices vs receipts, supplier invoices vs payments, card payouts vs deposits, invoice documents vs registers. Every match records the rule that made it. |
 | UAE VAT | Treatment by date from versioned rules (`dirhami/rules/uae_vat.json`, including Cabinet Decision No. 149 of 2026): standard-rated by emirate, zero-rated exports, exempt, reverse charge on imports, blocked input tax, tax-invoice checks, draft VAT201 with the working for every line. |
 | Audit | Engagements per client and period, evidence-linked findings with explainable risk scores, statuses and reviewer notes, risk-based sampling, a hash-chained audit trail. |
 | Financial analysis | Cash flow, receivables ageing, revenue and spending breakdowns, a 30-day forecast with every assumption written out, health indicators. |
-| Reporting and letters | Audit summary (PDF), workpapers (Excel), and evidence-based claim, refund, enquiry and VAT letters (PDF, Word) in three languages, with a maker-checker approval. Nothing is ever sent automatically. |
+| Reporting and letters | Audit summary (PDF), workpapers (Excel), and evidence-based claim, refund, enquiry and VAT letters (PDF, Word) in English and Arabic, with a maker-checker approval. Nothing is ever sent automatically. |
 
 ## How the agent works
 
@@ -58,7 +58,7 @@ The website's "Watch the demo" button asks for English or Arabic, then plays `we
 python -m unittest tests.test_e2e -v
 ```
 
-Covers the full journey over HTTP (sample company, analysis, agent in three languages, letters, exports), isolation between organisations, maker-checker, role limits, file validation, account lockout, the figure guard and VAT recoverability.
+Covers the full journey over HTTP (sample company, analysis, agent in English and Arabic, letters, exports), isolation between organisations, maker-checker, role limits, file validation, account lockout, the figure guard and VAT recoverability.
 
 ## Layout
 
@@ -77,7 +77,7 @@ dirhami/store.py      SQLite, AES-256-GCM encryption at rest, chained audit trai
 dirhami/auth.py       scrypt passwords, sessions, lockout, roles
 dirhami/service.py    engagement operations with permission checks
 dirhami/server.py     HTTP server, security headers, API
-web/                  the website and app (no build step), i18n/en|ar|fr.json
+web/                  the website and app (no build step), i18n/en|ar.json
 demo/make_demo.py     the synthetic Dubai sample company
 ```
 

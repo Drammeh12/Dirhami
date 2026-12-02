@@ -98,7 +98,7 @@ def setup(sess, data: dict) -> dict:
 
 
 def set_language(sess, lang: str):
-    if lang not in ("en", "ar", "fr"):
+    if lang not in ("en", "ar"):
         raise ValueError("lang_invalid")
     store.run("UPDATE users SET lang=? WHERE id=?", lang, sess["user"]["id"])
 
