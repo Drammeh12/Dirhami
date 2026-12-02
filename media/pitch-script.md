@@ -11,7 +11,7 @@ The narration is a synthetic voice (Kokoro, open model). To use your own voice, 
 | 0:42 | 3. Market | The UAE has about 1.2 million companies, and aims for 2 million by 2031. 94% are small and medium businesses. In 2025 the Federal Tax Authority received 98,000 VAT registration applications, and more than 245,000 for corporate tax. |
 | 1:07 | 4. Why now | And the rules keep tightening. VAT since 2018. Corporate tax since 2023. A Cabinet Decision changed the VAT regulation in October 2026, and e-invoicing starts in phases from January 2027. |
 | 1:28 | 5. The solution | Dirhami is one agent that reads, reconciles, checks VAT and drafts the letter. And it follows one rule: it never invents a number. |
-| 1:40 | 6. Product overview | Everything happens in one workspace: documents, reconciliation, VAT, findings, analysis, reports and letters. In English, Arabic and French. |
+| 1:40 | 6. Product overview | Everything happens in one workspace: documents, reconciliation, VAT, findings, analysis, reports and letters. In English and Arabic. |
 | 1:53 | 7. You choose the task | You choose the task: reconcile, audit, check VAT, or everything. Each task runs only the tools it needs. Code computes every figure. If a language model writes a number the tools did not produce, the answer is withheld. Let me show you. |
 | 2:13 | Product demo (`dirhami-demo-2min.mp4`) | Recorded live in the working prototype. |
 | 3:53 | 13. Results on the sample company | That was one run on our fictional sample company. Eight files in, fifteen findings, five of them high risk. All six checks passed. AED 93,766 needs attention, and AED 39,005.30 can be recovered by letter. |
