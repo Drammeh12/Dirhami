@@ -1144,5 +1144,10 @@
  "top.n_high": "{n} high-risk findings are still open",
  "top.n_checks": "{n} checks did not pass",
  "top.n_letters": "{n} letters are waiting for your approval",
- "fd.empty_letters": "No finding in this period needs a letter. A letter is suggested only when someone owes money or must answer, such as a short payment, a missing payout or a double payment."
+ "fd.empty_letters": "No finding in this period needs a letter. A letter is suggested only when someone owes money or must answer, such as a short payment, a missing payout or a double payment.",
+ "let.why_not_run": "No letter yet, because the audit has not been run. Run Audit or Do everything, and Dirhami will suggest a letter wherever one is needed.",
+ "let.why_clean": "No letter is needed. The audit found no problems in these files.",
+ "let.why_no_need": "No letter is needed. The audit found {n} findings, but none of them needs a letter: they are fixes in your own books, not money someone owes you or must explain.",
+ "let.why_ready": "{n} findings have a suggested letter. Open one and tap “Prepare the letter”, or ask the agent. Nothing is written or sent until you ask.",
+ "let.see_suggested": "See the suggested letters"
 }

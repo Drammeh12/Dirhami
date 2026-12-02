@@ -417,7 +417,7 @@
     const navLink = (href, ic, label, on, extra) => link(href, [icon(ic), h("span", {}, label), extra || null], on ? "on" : null);
     const badge = (k) => {
       if (!E || !E.run) return null;
-      if (k === "findings" && E.run.summary.high) return h("i", { class: "pill" }, E.run.summary.high);
+      if (k === "findings" && E.run.summary.high && seenGet("find:" + E.id) !== findSig()) return h("i", { class: "pill" }, E.run.summary.high);
       return null;
     };
     const items = NAV.map(([k, ic, label]) => navLink(engHref(k), ic, t(label), active === k, badge(k)));
@@ -486,10 +486,13 @@
       if (wait) real.push({ n: wait, text: t("top.n_letters", { n: wait }), to: `/app/e/${E.id}/reports` });
     }
     const total = real.reduce((a, r) => a + r.n, 0);
+    const bellSig = E ? `${E.run ? E.run.at : ""}:` + real.map((r) => r.text).join("|") : "";
+    const unseen = total && seenGet("bell:" + (E ? E.id : "")) !== bellSig;
     const panel = h("div", { class: "drop-panel", hidden: true }, h("b", {}, t("top.alerts")),
       real.length ? real.map((r) => h("button", { type: "button", onclick: () => { panel.hidden = true; go(r.to); } }, h("span", {}, r.text))) : h("p", { class: "muted small" }, t("top.no_alerts")));
-    const bell = h("div", { class: "pop" }, h("button", { class: "icon-btn", "aria-label": t("top.alerts") + (total ? " (" + total + ")" : ""), onclick: (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; } },
-      icon("bell"), total ? h("i", { class: "dot-count" }, String(total)) : null), panel);
+    const bell = h("div", { class: "pop" }, h("button", { class: "icon-btn", "aria-label": t("top.alerts") + (total ? " (" + total + ")" : ""), onclick: (e) => { e.stopPropagation(); panel.hidden = !panel.hidden;
+        if (!panel.hidden && E) { seenSet("bell:" + E.id, bellSig); const d = e.currentTarget.querySelector(".dot-count"); if (d) d.remove(); } } },
+      icon("bell"), unseen ? h("i", { class: "dot-count" }, String(total)) : null), panel);
     const who = h("div", { class: "drop-panel", hidden: true },
       h("div", { class: "who" }, h("b", {}, ME.user.name), h("span", { class: "small muted" }, bdi(ME.org.name), " · ", t("role." + ME.role))),
       h("button", { type: "button", onclick: () => go("/app/settings") }, icon("settings"), h("span", {}, t("app.settings"))),
@@ -637,6 +640,27 @@
 
   // The person decides what the agent does. Each task runs only the tools it needs.
   const TASKS = [["reconcile", "reconcile", "reconciliation"], ["audit", "shield", "findings"], ["vat", "vat", "vat"], ["analyse", "chart", "analysis"]];
+  // "Seen" marks are kept per viewer, so a badge goes away once the person has looked.
+  // A new run or a new item changes the mark, and the badge comes back.
+  const SEEN = {};
+  const seenGet = (k) => { try { return localStorage.getItem("dh_seen_" + k) || SEEN[k] || ""; } catch (e) { return SEEN[k] || ""; } };
+  const seenSet = (k, v) => { SEEN[k] = v; try { localStorage.setItem("dh_seen_" + k, v); } catch (e) { /* private window */ } };
+  const findSig = () => (E && E.run ? `${E.run.at}:${E.run.summary.high}` : "");
+  // Why there is, or is not, a letter to write, in this exact engagement.
+  function letterReason() {
+    if (!done("findings")) return { key: "let.why_not_run", task: "audit" };
+    const fs = E.run.findings || [];
+    if (!fs.length) return { key: "let.why_clean" };
+    const n = fs.filter((f) => f.letter).length;
+    if (!n) return { key: "let.why_no_need", n: fs.length };
+    return { key: "let.why_ready", n };
+  }
+  function letterReasonBox() {
+    const r = letterReason();
+    return h("div", { class: "empty" }, h("p", {}, t(r.key, { n: r.n })),
+      r.task && ME.can.includes("run_analysis") ? taskButton(r.task, "small") : null,
+      r.key === "let.why_ready" ? h("button", { class: "btn teal small", onclick: () => go(`/app/e/${E.id}/findings?filter=letters`) }, t("let.see_suggested")) : null);
+  }
   const done = (k) => !!(E && E.run && (E.run.done || ["reconcile", "vat", "analysis", "findings", "sample"]).includes(k));
   const TASK_NEEDS = { reconcile: "reconcile", audit: "findings", vat: "vat", analyse: "analysis" };
   async function runTask(task, btn, stay) {
@@ -1057,6 +1081,7 @@
     if (!done("findings")) return needTask("audit");
     await ensureTexts();
     const fs = E.run.findings;
+    seenSet("find:" + E.id, findSig()); // the person is looking at the findings now
     const filter = params().get("filter") || "all";
     const pass = { all: () => true, open: (f) => f.status === "open" || f.status === "investigating", high: (f) => f.severity === "high",
       vat: (f) => f.type.startsWith("vat_"), letters: (f) => !!f.letter }[filter] || (() => true);
@@ -1066,7 +1091,7 @@
     const filters = h("div", { class: "filters", role: "group" }, ["all", "open", "high", "vat", "letters"].map((k) =>
       h("button", { "aria-pressed": String(k === filter), onclick: () => go(`/app/e/${E.id}/findings?filter=${k}`) }, t("fd.filter_" + k))));
     return [auditTabs("findings"), filters, h("div", { class: "fsplit" },
-      h("div", { class: "flist" }, shown.length ? shown.map((x) => findingRow(x, sel, () => go(`/app/e/${E.id}/findings?filter=${filter}&f=${x.id}`))) : h("p", { class: "empty" }, t(filter === "letters" ? "fd.empty_letters" : "fd.empty"))),
+      h("div", { class: "flist" }, shown.length ? shown.map((x) => findingRow(x, sel, () => go(`/app/e/${E.id}/findings?filter=${filter}&f=${x.id}`))) : (filter === "letters" ? letterReasonBox() : h("p", { class: "empty" }, t("fd.empty")))),
       f ? findingDetail(f) : h("div"))];
   }
   function findingDetail(f) {
@@ -1335,7 +1360,7 @@
     return [h("div", { class: "section-head" }, h("div", {}, h("h1", { style: "font-size:22px" }, t("let.title")), h("p", {}, t("let.lead")))),
       h("div", { class: "panel" }, ls.length ? h("div", { class: "list", style: "border-top:0" }, ls.map((l) => h("div", { class: "item", onclick: () => go(`/app/e/${E.id}/letters?l=${l.id}`) },
         h("div", { lang: l.lang, dir: l.dir }, h("b", {}, bdi(l.subject)), h("span", { class: "small muted" }, bdi(l.recipient[0]), " · ", LANGS[l.lang])),
-        h("span", { class: "stat " + (l.status === "draft" ? "warn" : "good") }, t("let." + l.status))))) : h("p", { class: "muted" }, t("let.empty")))];
+        h("span", { class: "stat " + (l.status === "draft" ? "warn" : "good") }, t("let." + l.status))))) : letterReasonBox())];
   }
   function letterEditor(Lt) {
     const locked = Lt.status !== "draft";
