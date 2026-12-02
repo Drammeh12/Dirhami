@@ -1143,5 +1143,6 @@
  "trust.more": "How we protect it",
  "top.n_high": "{n} high-risk findings are still open",
  "top.n_checks": "{n} checks did not pass",
- "top.n_letters": "{n} letters are waiting for your approval"
+ "top.n_letters": "{n} letters are waiting for your approval",
+ "fd.empty_letters": "No finding in this period needs a letter. A letter is suggested only when someone owes money or must answer, such as a short payment, a missing payout or a double payment."
 }

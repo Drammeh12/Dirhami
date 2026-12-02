@@ -1066,7 +1066,7 @@
     const filters = h("div", { class: "filters", role: "group" }, ["all", "open", "high", "vat", "letters"].map((k) =>
       h("button", { "aria-pressed": String(k === filter), onclick: () => go(`/app/e/${E.id}/findings?filter=${k}`) }, t("fd.filter_" + k))));
     return [auditTabs("findings"), filters, h("div", { class: "fsplit" },
-      h("div", { class: "flist" }, shown.length ? shown.map((x) => findingRow(x, sel, () => go(`/app/e/${E.id}/findings?filter=${filter}&f=${x.id}`))) : h("p", { class: "empty" }, t("fd.empty"))),
+      h("div", { class: "flist" }, shown.length ? shown.map((x) => findingRow(x, sel, () => go(`/app/e/${E.id}/findings?filter=${filter}&f=${x.id}`))) : h("p", { class: "empty" }, t(filter === "letters" ? "fd.empty_letters" : "fd.empty"))),
       f ? findingDetail(f) : h("div"))];
   }
   function findingDetail(f) {
