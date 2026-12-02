@@ -472,12 +472,24 @@
     q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); res.querySelector("button:last-child")?.click(); } if (e.key === "Escape") close(); });
     q.addEventListener("blur", () => setTimeout(close, 180));
     const search = h("div", { class: "search" }, icon("search"), q, res);
-    // Notifications are the agent's own proposals for this engagement.
-    const acts = E && E.run && E.run.actions ? E.run.actions.filter((a) => a.type !== "run_task") : [];
-    const panel = h("div", { class: "drop-panel", hidden: true }, h("b", {}, t("next.title")),
-      acts.length ? acts.slice(0, 6).map((a) => h("button", { type: "button", onclick: () => { panel.hidden = true; doAction(a); } }, h("span", {}, actionText(a)))) : h("p", { class: "muted small" }, t("top.no_alerts")));
-    const bell = h("div", { class: "pop" }, h("button", { class: "icon-btn", "aria-label": t("top.alerts"), onclick: (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; } },
-      icon("bell"), acts.length ? h("i", { class: "dot-count" }, acts.length) : null), panel);
+    // Notifications are only real things that need a person: open high-risk findings,
+    // checks that did not pass, and letters waiting for approval. Suggestions stay on the Overview.
+    const real = [];
+    if (E && E.run) {
+      const hi = (E.run.findings || []).filter((f) => f.severity === "high" && (f.status || "open") === "open").length;
+      if (hi) real.push({ n: hi, text: t("top.n_high", { n: hi }), to: `/app/e/${E.id}/findings` });
+      const bad = Object.values(E.run.checks || {}).filter((c) => !c.ok).length;
+      if (bad) real.push({ n: bad, text: t("top.n_checks", { n: bad }), to: `/app/e/${E.id}/overview` });
+    }
+    if (E && Array.isArray(E.letters) && ME.can.includes("approve_letters")) {
+      const wait = E.letters.filter((l) => l.status === "draft").length;
+      if (wait) real.push({ n: wait, text: t("top.n_letters", { n: wait }), to: `/app/e/${E.id}/reports` });
+    }
+    const total = real.reduce((a, r) => a + r.n, 0);
+    const panel = h("div", { class: "drop-panel", hidden: true }, h("b", {}, t("top.alerts")),
+      real.length ? real.map((r) => h("button", { type: "button", onclick: () => { panel.hidden = true; go(r.to); } }, h("span", {}, r.text))) : h("p", { class: "muted small" }, t("top.no_alerts")));
+    const bell = h("div", { class: "pop" }, h("button", { class: "icon-btn", "aria-label": t("top.alerts") + (total ? " (" + total + ")" : ""), onclick: (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; } },
+      icon("bell"), total ? h("i", { class: "dot-count" }, String(total)) : null), panel);
     const who = h("div", { class: "drop-panel", hidden: true },
       h("div", { class: "who" }, h("b", {}, ME.user.name), h("span", { class: "small muted" }, bdi(ME.org.name), " · ", t("role." + ME.role))),
       h("button", { type: "button", onclick: () => go("/app/settings") }, icon("settings"), h("span", {}, t("app.settings"))),
@@ -825,23 +837,25 @@
   // A small robot in the corner, always ready. Tap it and it greets you, says what it knows about
   // the current records, and offers to reconcile, audit, check VAT or answer a question.
   function robotSvg(cls) {
-    const s = svgEl("svg", { viewBox: "0 0 120 120", class: "robot " + (cls || ""), "aria-hidden": "true" },
-      svgEl("defs", {},
-        svgEl("linearGradient", { id: "rbHead", x1: "0", y1: "0", x2: "0", y2: "1" }, svgEl("stop", { offset: "0", "stop-color": "#ffffff" }), svgEl("stop", { offset: "1", "stop-color": "#d9e1f0" })),
-        svgEl("linearGradient", { id: "rbVisor", x1: "0", y1: "0", x2: "0", y2: "1" }, svgEl("stop", { offset: "0", "stop-color": "#102a78" }), svgEl("stop", { offset: "1", "stop-color": "#07133f" })),
-        svgEl("radialGradient", { id: "rbEye" }, svgEl("stop", { offset: "0", "stop-color": "#c9fff3" }), svgEl("stop", { offset: "1", "stop-color": "#3fe0c5" }))),
-      svgEl("line", { x1: 60, y1: 24, x2: 60, y2: 11, stroke: "#9fb0d6", "stroke-width": 3, "stroke-linecap": "round" }),
+    // Solid colours only (no gradients to look up), so every browser draws the face the same way.
+    // The eyes are always open and lit; a lid passes over them now and then, which is the blink.
+    return svgEl("svg", { viewBox: "0 0 120 120", class: "robot " + (cls || ""), "aria-hidden": "true" },
+      svgEl("line", { x1: 60, y1: 24, x2: 60, y2: 11, stroke: "#8fa2cc", "stroke-width": 3, "stroke-linecap": "round" }),
       svgEl("path", { class: "rb-spark", d: "M60 1 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6z", fill: "#3fe0c5" }),
       svgEl("rect", { x: 11, y: 50, width: 14, height: 30, rx: 7, fill: "#2457f5" }),
       svgEl("rect", { x: 95, y: 50, width: 14, height: 30, rx: 7, fill: "#2457f5" }),
-      svgEl("rect", { x: 20, y: 24, width: 80, height: 76, rx: 36, fill: "url(#rbHead)", stroke: "#c3cde3", "stroke-width": 1.5 }),
-      svgEl("rect", { x: 31, y: 41, width: 58, height: 42, rx: 20, fill: "url(#rbVisor)" }),
-      svgEl("path", { d: "M38 48 q10 -5 22 -4", stroke: "#ffffff", "stroke-opacity": ".35", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
-      svgEl("g", { class: "rb-eyes" },
-        svgEl("rect", { x: 43, y: 53, width: 11, height: 17, rx: 5.5, fill: "url(#rbEye)" }),
-        svgEl("rect", { x: 66, y: 53, width: 11, height: 17, rx: 5.5, fill: "url(#rbEye)" })),
-      svgEl("ellipse", { cx: 60, cy: 108, rx: 22, ry: 6, fill: "#0b2266", opacity: ".18" }));
-    return s;
+      svgEl("rect", { x: 20, y: 24, width: 80, height: 76, rx: 36, fill: "#ffffff", stroke: "#aebbd9", "stroke-width": 2 }),
+      svgEl("rect", { x: 31, y: 41, width: 58, height: 42, rx: 20, fill: "#0b2266" }),
+      svgEl("path", { d: "M38 48 q10 -5 22 -4", stroke: "#ffffff", "stroke-opacity": ".4", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
+      svgEl("rect", { x: 40, y: 50, width: 17, height: 23, rx: 8.5, fill: "#3fe0c5", opacity: ".28" }),
+      svgEl("rect", { x: 63, y: 50, width: 17, height: 23, rx: 8.5, fill: "#3fe0c5", opacity: ".28" }),
+      svgEl("rect", { x: 43, y: 53, width: 11, height: 17, rx: 5.5, fill: "#5ff0d6" }),
+      svgEl("rect", { x: 66, y: 53, width: 11, height: 17, rx: 5.5, fill: "#5ff0d6" }),
+      svgEl("rect", { x: 45, y: 55, width: 4, height: 5, rx: 2, fill: "#ffffff", opacity: ".85" }),
+      svgEl("rect", { x: 68, y: 55, width: 4, height: 5, rx: 2, fill: "#ffffff", opacity: ".85" }),
+      svgEl("rect", { class: "rb-lid", x: 40, y: 50, width: 17, height: 23, rx: 8.5, fill: "#0b2266" }),
+      svgEl("rect", { class: "rb-lid", x: 63, y: 50, width: 17, height: 23, rx: 8.5, fill: "#0b2266" }),
+      svgEl("ellipse", { cx: 60, cy: 110, rx: 22, ry: 5, fill: "#0b2266", opacity: ".16" }));
   }
   const BOT = { el: null, open: false, msgs: [], key: "" };
   function agentSync() {

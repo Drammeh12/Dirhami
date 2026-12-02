@@ -981,7 +981,7 @@
  "top.search": "Search findings, files, pages…",
  "top.ask_about": "Ask Dirhami: “{q}”",
  "top.no_results": "Nothing found.",
- "top.alerts": "What the agent proposes",
+ "top.alerts": "Notifications",
  "top.no_alerts": "Nothing waiting for you.",
  "home2.welcome": "Welcome back,",
  "home2.motto": "Trust. Transparency. Total control.",
@@ -1140,5 +1140,8 @@
  "auth.point3": "Your files are encrypted and only your organisation can see them",
  "auth.point4": "Dirhami only reads. It never sends, moves or holds money",
  "app.about": "About Dirhami",
- "trust.more": "How we protect it"
+ "trust.more": "How we protect it",
+ "top.n_high": "{n} high-risk findings are still open",
+ "top.n_checks": "{n} checks did not pass",
+ "top.n_letters": "{n} letters are waiting for your approval"
 }

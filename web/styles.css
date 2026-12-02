@@ -672,3 +672,12 @@ body:has(.modal-bg) .bot { display: none; }
 .ai-card .ai-ic .spark { position: static; inset: auto; transform: none; margin: 0; }
 .ai-card .ai-txt b { font-size: 14px; white-space: nowrap; }
 .ai-card .ai-ic .spark { display: block; }
+/* The robot is always awake: eyes lit, a quick blink now and then, gently floating */
+.robot .rb-eyes { animation: none; }
+.robot .rb-lid { opacity: 0; animation: botLid 4.2s infinite; }
+@keyframes botLid { 0%, 45%, 50%, 100% { opacity: 0; } 46.5%, 48.5% { opacity: 1; } }
+.bot-btn { width: 80px; height: 80px; }
+@media (prefers-reduced-motion: reduce) { .robot .rb-lid { animation: none; opacity: 0; } }
+/* The trust padlock is just the lock, no box behind it */
+.trust-strip .lock { background: transparent; color: #0b2266; width: auto; height: auto; border-radius: 0; }
+.trust-strip .lock .ic { width: 22px; height: 22px; }
