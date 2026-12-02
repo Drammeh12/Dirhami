@@ -299,6 +299,13 @@ def main():
     srv = ThreadingHTTPServer(("0.0.0.0", port), H)
     srv.daemon_threads = True
     print(f"Dirhami {VERSION} on http://localhost:{port}  (data: {store.DATA_DIR}, model: {'on' if llm.available() else 'off'})", flush=True)
+    if not (os.environ.get("DIRHAMI_DATA_DIR") or os.environ.get("BASHCLOUD_DISK_PATH")):
+        # Without a disk, every redeploy starts with an empty database: accounts, files and letters are lost,
+        # and people who signed up before are told their email and password do not match.
+        print("WARNING: no persistent disk is set (DIRHAMI_DATA_DIR or BASHCLOUD_DISK_PATH). "
+              "Accounts and files will be lost on the next deploy. Attach a disk and point DIRHAMI_DATA_DIR at it.", flush=True)
+    if not os.environ.get("DIRHAMI_DATA_KEY"):
+        print("NOTE: DIRHAMI_DATA_KEY is not set, so the encryption key is kept in the data folder.", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
