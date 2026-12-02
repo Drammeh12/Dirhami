@@ -113,7 +113,8 @@ class E2E(unittest.TestCase):
         lid = ans["letter_id"]
         s, L, _ = a.call("GET", f"/api/engagements/{eid}/letters/{lid}")
         self.assertEqual(L["dir"], "rtl")
-        self.assertIn("8,000.00", " ".join(L["paragraphs"]))
+        self.assertIn("٨٬٠٠٠٫٠٠", " ".join(L["paragraphs"]))  # Arabic digits in Arabic letters
+        self.assertIn("INV-2026-0142", " ".join(L["paragraphs"]))  # codes stay as written
         s, r, _ = a.call("POST", f"/api/engagements/{eid}/letters/{lid}/approve", {})
         self.assertEqual((s, r["error"]), (400, "letter_has_gaps"))
         L["recipient"][1] = "Dubai Investments Park 2, Dubai"

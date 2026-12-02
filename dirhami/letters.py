@@ -311,7 +311,11 @@ def draft(finding: dict, lang: str, org: dict, engagement_ref: str, signatory: s
     import re as _re
     iso = (lambda v: f"\u2068{v}\u2069" if _re.search(r"[A-Za-z]", str(v)) else v) if lang == "ar" else (lambda v: v)
     body = [p.format(**{k: iso(v or "") for k, v in vals.items()}) for p in paras]
-    return {
+    if lang == "ar":  # Arabic letters use Arabic-Indic digits; codes with Latin letters stay as written
+        from .i18n import arabic_digits as ad
+        body = [ad(p) for p in body]
+        facts_rows = [[ad(str(a)), ad(str(b))] for a, b in facts_rows]
+    out = {
         "type": lt, "finding": finding["id"], "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
         "sender": [s for s in sender if s], "recipient": [recipient_label, lab["gap_address"]],
         "date_label": lab["date"], "date": fdate(today.isoformat(), lang), "ref_label": lab["our_ref"], "ref": f"{engagement_ref}/{finding['id'][-6:].upper()}",
@@ -323,3 +327,7 @@ def draft(finding: dict, lang: str, org: dict, engagement_ref: str, signatory: s
         "gaps": gaps + ([] if signatory else ["signatory"]), "status": "draft",
         "amounts_used": {k: finding["facts"].get(k) for k in ("expected", "received", "difference", "invoice_amount", "paid", "net", "gross", "fees", "vat_stated") if finding["facts"].get(k) is not None},
     }
+    if lang == "ar":
+        from .i18n import arabic_digits as ad
+        out["date"], out["subject"], out["deadline"] = ad(out["date"]), ad(out["subject"]), ad(out["deadline"])
+    return out

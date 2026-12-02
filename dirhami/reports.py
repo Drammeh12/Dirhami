@@ -9,7 +9,7 @@ import zipfile
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from .i18n import t
+from .i18n import t, html_arabic_digits, arabic_digits
 from .letters import fdate
 from .present import evidence_text, finding_text, money
 
@@ -209,6 +209,11 @@ def _g(s: str) -> str:
 
 
 def letter_html(L: dict, font_base="/fonts", logo=None) -> str:
+    out = _letter_html(L, font_base, logo)
+    return html_arabic_digits(out) if L.get("lang") == "ar" else out
+
+
+def _letter_html(L: dict, font_base="/fonts", logo=None) -> str:
     d = L["dir"]
     facts = "".join(f"<tr><td>{E(k)}</td><td><bdi>{E(v)}</bdi></td></tr>" for k, v in L["facts"])
     att = "".join(f"<li><bdi>{E(a)}</bdi></li>" for a in L.get("attachments", []))
@@ -228,6 +233,11 @@ def letter_html(L: dict, font_base="/fonts", logo=None) -> str:
 
 
 def report_html(ctx: dict, run: dict, lang: str, font_base="/fonts", logo="/img/logo.png") -> str:
+    out = _report_html(ctx, run, lang, font_base, logo)
+    return html_arabic_digits(out) if lang == "ar" else out
+
+
+def _report_html(ctx: dict, run: dict, lang: str, font_base="/fonts", logo="/img/logo.png") -> str:
     d = "rtl" if lang == "ar" else "ltr"
     S, V, A = run["summary"], run["vat"], run["analysis"]
     rows = []

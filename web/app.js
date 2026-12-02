@@ -40,6 +40,35 @@
     render();
   }
 
+  // ------------------------------------------------------------ Arabic digits
+  // In Arabic, every number on screen is shown in Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) with Arabic
+  // separators. Codes that contain Latin letters (INV-2026-0142, emails, web addresses) stay as written.
+  const AR_D = "٠١٢٣٤٥٦٧٨٩";
+  function arDigits(s) {
+    return s.replace(/\S+/g, (tok) => (/[A-Za-z@\/_]/.test(tok) ? tok
+      : tok.replace(/(\d),(?=\d)/g, "$1٬").replace(/(\d)\.(?=\d)/g, "$1٫").replace(/(\d)%/g, "$1٪").replace(/\d/g, (d) => AR_D[d])));
+  }
+  const SKIP_DIGITS = "textarea,input,select,script,style,[data-keep-digits]";
+  function fixText(n) {
+    if (!/\d/.test(n.nodeValue)) return;
+    const p = n.parentElement;
+    if (p && p.closest(SKIP_DIGITS)) return;
+    const v = arDigits(n.nodeValue);
+    if (v !== n.nodeValue) n.nodeValue = v;
+  }
+  function fixTree(n) {
+    if (n.nodeType === 3) return fixText(n);
+    if (n.nodeType !== 1 || n.matches(SKIP_DIGITS)) return;
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    const list = [];
+    for (let x = w.nextNode(); x; x = w.nextNode()) list.push(x);
+    list.forEach(fixText);
+  }
+  new MutationObserver((muts) => {
+    if (LANG !== "ar") return;
+    for (const m of muts) { if (m.type === "characterData") fixText(m.target); else m.addedNodes.forEach(fixTree); }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+
   // ------------------------------------------------------------ building the page
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -163,7 +192,7 @@
         h("button", { class: "menu-btn", "aria-label": t("nav.menu"), onclick: () => nav.classList.toggle("open") }, "☰")));
     return h("header", { class: "top" }, nav);
   }
-  const trustStrip = () => h("div", { class: "trust-strip", role: "note" }, h("span", { "aria-hidden": "true" }, "🔒"), h("span", {}, t("trust.strip")));
+  const trustStrip = () => h("div", { class: "trust-strip", role: "note" }, h("span", { class: "lock" }, icon("lock")), h("span", {}, t("trust.strip"), " ", link("/security", t("trust.more"))));
   const footer = () => h("footer", { class: "foot" }, trustStrip(), h("div", { class: "wrap" },
     h("div", {}, h("div", {}, t("foot.rights")), h("div", {}, t("foot.disclaimer"))),
     h("nav", {}, link("/about", t("nav.about")), link("/privacy", t("nav.privacy")), link("/terms", t("nav.terms")), link("/security", t("nav.security")), link("/contact", t("nav.contact")))));
@@ -340,6 +369,7 @@
     more: "M5 12h.01M12 12h.01M19 12h.01",
     arrow: "M5 12h14M13 6l6 6-6 6",
     out: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10",
+    lock: "M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7a1.5 1.5 0 0 1 1.5-1.5zM8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2",
   };
   const SVGNS = "http://www.w3.org/2000/svg";
   function svgEl(tag, attrs, ...kids) {
@@ -682,7 +712,7 @@
     for (let k = 0; k <= 4; k++) {
       const v = min + ((max - min) * k) / 4, y = ys(v);
       g.append(svgEl("line", { x1: L0, x2: W - R0, y1: y, y2: y, stroke: "#e2e7f1" }));
-      g.append(svgEl("text", { x: rtl ? W - 8 : 8, y: y + 4, "font-size": 11, fill: "#5a6687", "text-anchor": rtl ? "end" : "start" }, (v >= 1000 ? Math.round(v / 1000) + "k" : Math.round(v))));
+      g.append(svgEl("text", { x: rtl ? W - 8 : 8, y: y + 4, "font-size": 11, fill: "#5a6687", "text-anchor": rtl ? "end" : "start" }, (v >= 1000 ? Math.round(v / 1000) + (LANG === "ar" ? " ألف" : "k") : Math.round(v))));
     }
     const d = pts.map((p, i) => (i ? "L" : "M") + xs(i).toFixed(1) + " " + ys(p.v).toFixed(1)).join(" ");
     g.append(svgEl("path", { d: d + ` L${xs(pts.length - 1)} ${H - B0} L${xs(0)} ${H - B0}Z`, fill: "url(#fillb)" }));
@@ -831,6 +861,7 @@
     if (key !== BOT.key) { BOT.key = key; BOT.msgs = []; if (BOT.open) drawBot(); }
     if (!hide && !BOT.open && !store.get("dh_bot_seen")) {
       BOT.nudge.textContent = t("bot.nudge"); BOT.nudge.hidden = false;
+      store.set("dh_bot_seen", "1"); // say hello once, not on every page
       clearTimeout(BOT.nt); BOT.nt = setTimeout(() => { BOT.nudge.hidden = true; }, 6000);
     }
   }

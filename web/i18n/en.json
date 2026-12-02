@@ -1139,5 +1139,6 @@
  "auth.point2": "Checks UAE VAT and drafts the claim letters, in English and Arabic",
  "auth.point3": "Your files are encrypted and only your organisation can see them",
  "auth.point4": "Dirhami only reads. It never sends, moves or holds money",
- "app.about": "About Dirhami"
+ "app.about": "About Dirhami",
+ "trust.more": "How we protect it"
 }

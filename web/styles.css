@@ -638,3 +638,7 @@ a.kcard:hover { text-decoration: none; border-color: #c9d6f7; }
 .bot-panel[hidden], .bot-nudge[hidden] { display: none; }
 /* Out of the way while a video or a form is open */
 body:has(.modal-bg) .bot { display: none; }
+.trust-strip .lock { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #0b2266; color: #fff; flex: none; }
+.trust-strip .lock .ic { width: 17px; height: 17px; stroke-width: 2; }
+.trust-strip a { font-weight: 600; white-space: nowrap; }
+.trust-strip a { color: var(--teal-ink); }

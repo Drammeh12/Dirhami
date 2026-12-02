@@ -34,3 +34,27 @@ def t(lang: str, key: str, **params) -> str:
 
 def has(lang: str, key: str) -> bool:
     return key in bundle(lang) or key in bundle("en")
+
+
+# Arabic shows numbers in Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩), with Arabic separators.
+# Codes that contain Latin letters (INV-2026-0142, TT-77102, emails, web addresses) stay as written.
+_AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+_TOKEN = re.compile(r"\S+")
+
+
+def arabic_digits(text: str) -> str:
+    def conv(m):
+        tok = m.group(0)
+        if re.search(r"[A-Za-z@/_]", tok):
+            return tok
+        tok = re.sub(r"(\d),(?=\d)", "\\1٬", tok)
+        tok = re.sub(r"(\d)\.(?=\d)", "\\1٫", tok)
+        tok = re.sub(r"(\d)%", "\\1٪", tok)
+        return tok.translate(_AR_DIGITS)
+    return _TOKEN.sub(conv, text) if isinstance(text, str) else text
+
+
+def html_arabic_digits(html: str) -> str:
+    """Convert the visible text of an HTML document, never its tags, styles or scripts."""
+    parts = re.split(r"(<style.*?</style>|<script.*?</script>|<[^>]+>)", html, flags=re.S | re.I)
+    return "".join(p if p.startswith("<") else arabic_digits(p) for p in parts)
