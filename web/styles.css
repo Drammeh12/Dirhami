@@ -681,3 +681,19 @@ body:has(.modal-bg) .bot { display: none; }
 /* The trust padlock is just the lock, no box behind it */
 .trust-strip .lock { background: transparent; color: #0b2266; width: auto; height: auto; border-radius: 0; }
 .trust-strip .lock .ic { width: 22px; height: 22px; }
+/* Team */
+.role-guide { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+.role-guide .rg { border:1px solid #dfe5f1; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:4px; }
+.role-guide .rg span { color:#5b6785; font-size:14px; line-height:1.5; }
+.invite-ready { margin-top:16px; border:1px solid #bfe9df; background:#effaf7; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.invite-ready .row { flex-wrap:wrap; gap:8px; }
+.invite-ready p { margin:0; }
+table.t.team-t td { vertical-align:middle; }
+.btn.danger { color:#b42318; border-color:#f3b8b2; }
+.invite-form .f[hidden] { display:none; }
+@media (max-width: 640px) {
+  table.t.team-t, table.t.team-t tbody, table.t.team-t tr, table.t.team-t td { display:block; width:100%; }
+  table.t.team-t tr { padding:12px 0; border-bottom:1px solid #e6ebf4; }
+  table.t.team-t td { border:0; padding:3px 0; text-align:start; }
+  table.t.team-t td select { width:100% !important; }
+}

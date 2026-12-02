@@ -162,6 +162,7 @@
         await renderApp(p);
         return agentSync();
       }
+      if (p.startsWith("/invite/")) { root.replaceChildren(...(await invitePage(p.split("/")[2] || ""))); return agentSync(); }
       const pages = { "/": home, "/features": features, "/how-it-works": how, "/security": security, "/about": about, "/faq": faq,
         "/contact": contact, "/privacy": privacy, "/terms": terms, "/signin": signin, "/register": register };
       const fn = pages[p] || home;
@@ -352,6 +353,7 @@
     reports: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
     ask: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12zM9 11h.01M12 11h.01M15 11h.01",
     folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+    team: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.5M19 14a5 5 0 0 1 3 4.6V21",
     building: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h3a1 1 0 0 1 1 1v11M2 21h20M8 7h4M8 11h4M8 15h4",
     clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
     settings: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
@@ -392,6 +394,7 @@
     if (ME.org.kind === "new" && ME.can.includes("manage_org")) return go("/app/setup", true);
     if (parts[1] === "e" && parts[2]) return engagementPage(parts[2], parts[3] || "overview");
     if (parts[1] === "clients") return shell("clients", t(clientsWord()), await clientsPage());
+    if (parts[1] === "team") return shell("team", t("team.title"), await teamPage());
     if (parts[1] === "settings") return shell("settings", t("app.settings"), await settingsPage());
     if (parts[1] === "audit") return shell("audit", t("app.audit_log"), await trailPage());
     if (parts[1] === "engagements") return shell("engagements", t(engWord()), await dashboard());
@@ -431,6 +434,7 @@
         navLink("/app/engagements", "folder", t(engWord()), active === "engagements"),
         navLink("/app/clients", "building", t(clientsWord()), active === "clients"),
         ME.can.includes("view_audit_log") ? navLink("/app/audit", "clock", t("app.audit_log"), active === "audit") : null,
+        navLink("/app/team", "team", t("team.title"), active === "team"),
         navLink("/app/settings", "settings", t("app.settings"), active === "settings"),
         navLink("/about", "info", t("app.about"), false)),
       h("div", { class: "grow" }), ai);
@@ -495,6 +499,11 @@
       icon("bell"), unseen ? h("i", { class: "dot-count" }, String(total)) : null), panel);
     const who = h("div", { class: "drop-panel", hidden: true },
       h("div", { class: "who" }, h("b", {}, ME.user.name), h("span", { class: "small muted" }, bdi(ME.org.name), " · ", t("role." + ME.role))),
+      (ME.orgs || []).length > 1 ? [h("p", { class: "tiny muted", style: "margin:6px 12px 2px" }, t("team.switch")),
+        ME.orgs.filter((o) => o.id !== ME.org.id).map((o) => h("button", { type: "button", onclick: async () => {
+          await api("PUT", "/api/me/org", { org_id: o.id }); ME = null; E = null; ENGS = null; cur.set(""); go("/app"); } },
+          icon("building"), h("span", {}, bdi(o.name), " · ", t("role." + o.role))))] : null,
+      h("button", { type: "button", onclick: () => go("/app/team") }, icon("team"), h("span", {}, t("team.title"))),
       h("button", { type: "button", onclick: () => go("/app/settings") }, icon("settings"), h("span", {}, t("app.settings"))),
       h("button", { type: "button", onclick: async () => { await api("POST", "/api/logout", {}); ME = null; E = null; go("/"); } }, icon("out"), h("span", {}, t("app.signout"))));
     const avatar = h("div", { class: "pop" }, h("button", { class: "avatar", "aria-label": ME.user.name, onclick: (e) => { e.stopPropagation(); who.hidden = !who.hidden; } }, (firstName()[0] || "D").toUpperCase()), who);
@@ -536,6 +545,90 @@
   }
 
   // ------------------------------------------------------------ settings and audit trail
+  // ------------------------------------------------------------ team
+  const TEAM_ROLES = ["auditor", "reviewer", "viewer", "admin"];
+  function roleGuide() {
+    return h("div", { class: "role-guide" }, TEAM_ROLES.map((r) => h("div", { class: "rg" }, h("b", {}, t("role." + r)), h("span", {}, t("team.does_" + r)))));
+  }
+  async function teamPage() {
+    const admin = ME.can.includes("manage_members");
+    const [ms, invs, cs] = await Promise.all([api("GET", "/api/members"), admin ? api("GET", "/api/invites") : [], admin ? api("GET", "/api/clients") : []]);
+    const out = [h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t("team.title")), h("p", {}, t("team.lead"))))];
+    if (admin) {
+      const result = h("div");
+      const roleSel = h("select", { class: "in", name: "role" }, [...TEAM_ROLES, ...(cs.length ? ["client"] : [])].map((r) => h("option", { value: r }, t("role." + r))));
+      const clientSel = cs.length ? h("select", { class: "in", name: "client_id" }, cs.map((c) => h("option", { value: c.id }, c.name))) : null;
+      const clientField = clientSel ? field(t("set.client_for"), clientSel) : null;
+      const syncClient = () => { if (clientField) clientField.hidden = roleSel.value !== "client"; };
+      roleSel.addEventListener("change", syncClient); syncClient();
+      const form = submitter(h("form", { class: "invite-form" },
+        h("div", { class: "grid2" }, field(t("auth.email"), h("input", { class: "in", name: "email", type: "email", required: true, dir: "ltr", autocomplete: "off" })), field(t("app.role"), roleSel)),
+        clientField, h("button", { class: "btn teal", type: "submit" }, icon("mail"), t("team.create_link"))), async (d) => {
+        if (d.role !== "client") delete d.client_id;
+        const inv = await api("POST", "/api/invites", d);
+        const url = `${location.origin}/invite/${inv.token}`;
+        const msg = t("team.share_text", { org: ME.org.name, role: t("role." + inv.role), url });
+        const copy = h("button", { class: "btn", type: "button", onclick: async () => {
+          try { await navigator.clipboard.writeText(url); copy.textContent = t("team.copied"); } catch (e) { input.select(); } } }, t("team.copy"));
+        const input = h("input", { class: "in", value: url, readonly: true, dir: "ltr", "data-keep-digits": "", onfocus: (e) => e.target.select() });
+        result.replaceChildren(h("div", { class: "invite-ready", role: "status" },
+          h("p", {}, h("b", {}, t("team.link_ready", { email: inv.email, role: t("role." + inv.role) }))), input,
+          h("div", { class: "row" }, copy,
+            h("a", { class: "btn ghost", href: "https://wa.me/?text=" + encodeURIComponent(msg), target: "_blank", rel: "noopener" }, t("team.share_whatsapp")),
+            h("a", { class: "btn ghost", href: `mailto:${inv.email}?subject=${encodeURIComponent(t("team.mail_subject", { org: ME.org.name }))}&body=${encodeURIComponent(msg)}` }, t("team.share_email"))),
+          h("p", { class: "tiny muted" }, t("team.link_note"))));
+        form.reset(); syncClient();
+        const fresh = await api("GET", "/api/invites"); pending.replaceChildren(...pendingRows(fresh));
+      });
+      const pendingRows = (list) => list.length ? list.map((i) => h("div", { class: "item" },
+        h("div", {}, h("b", {}, bdi(i.email)), h("span", { class: "small muted" }, t("role." + i.role), " · ", t("team.expires", { date: fdate(new Date(i.expires_at * 1000).toISOString().slice(0, 10)) }))),
+        h("button", { class: "btn ghost small", onclick: async () => { await api("DELETE", `/api/invites/${i.id}`); toast(t("team.cancelled")); render(); } }, t("team.cancel"))))
+        : [h("p", { class: "muted small" }, t("team.no_pending"))];
+      const pending = h("div", { class: "list", style: "border-top:0" }, pendingRows(invs));
+      out.push(h("div", { class: "panel" }, h("h2", {}, t("team.invite")), h("p", { class: "muted small" }, t("team.invite_lead")), form, result));
+      out.push(h("div", { class: "panel" }, h("h2", {}, t("team.pending")), pending));
+    }
+    const rows = ms.map((m) => {
+      const me = m.id === ME.user.id;
+      let roleCell = h("span", {}, t("role." + m.role));
+      let action = null;
+      if (admin) {
+        const sel = h("select", { class: "in", style: "width:auto", "aria-label": t("app.role"), onchange: async () => {
+          try { await api("PUT", `/api/members/${m.id}`, { role: sel.value, client_id: m.client_id }); toast(t("app.saved")); if (me) ME = null; render(); }
+          catch (err) { toast(errText(err)); sel.value = m.role; } } },
+          [...TEAM_ROLES, ...(m.role === "client" ? ["client"] : [])].map((r) => h("option", { value: r, selected: r === m.role }, t("role." + r))));
+        roleCell = sel;
+        if (!me) {
+          const rm = h("button", { class: "btn ghost small", onclick: async () => {
+            if (!rm.dataset.sure) { rm.dataset.sure = "1"; rm.textContent = t("team.remove_sure"); rm.classList.add("danger"); return; }
+            try { await api("DELETE", `/api/members/${m.id}`); toast(t("team.removed")); render(); } catch (err) { toast(errText(err)); } } }, t("team.remove"));
+          action = rm;
+        }
+      }
+      return h("tr", {}, h("td", {}, h("b", {}, m.name), me ? h("span", { class: "small muted" }, " ", t("team.you")) : null),
+        h("td", {}, bdi(m.email)), h("td", {}, roleCell), admin ? h("td", { class: "n" }, action) : null);
+    });
+    out.push(h("div", { class: "panel" }, h("h2", {}, t("team.people", { n: ms.length })), h("div", { class: "scroll" }, h("table", { class: "t team-t" }, rows))));
+    out.push(h("div", { class: "panel" }, h("h2", {}, t("team.roles")), roleGuide(), h("p", { class: "muted small", style: "margin-top:12px" }, t("team.four_eyes"))));
+    return out;
+  }
+  async function invitePage(token) {
+    let info;
+    try { info = await api("GET", `/api/invite/${encodeURIComponent(token)}`); }
+    catch (e) { return authCard(t("team.bad_link_title"), t("team.bad_link"), h("div"), [link("/signin", t("nav.signin"))]); }
+    document.title = `${t("team.join", { org: info.org })} · Dirhami`;
+    const fields = [field(t("auth.email"), h("input", { class: "in", value: info.email, readonly: true, dir: "ltr" }))];
+    if (!info.has_account) fields.push(field(t("auth.name"), h("input", { class: "in", name: "name", required: true, autocomplete: "name" })));
+    fields.push(field(t("auth.password"), h("input", { class: "in", name: "password", type: "password", required: true, minlength: info.has_account ? null : 10,
+      autocomplete: info.has_account ? "current-password" : "new-password" }), info.has_account ? t("team.use_your_password") : t("auth.password_hint")));
+    const form = submitter(h("form", {}, ...fields, h("button", { class: "btn", type: "submit", style: "width:100%;justify-content:center" },
+      info.has_account ? t("team.join_signin") : t("team.join_create"))), async (d) => {
+      await api("POST", `/api/invite/${encodeURIComponent(token)}/accept`, d); ME = null; E = null; ENGS = null; cur.set(""); go("/app");
+    });
+    const lead = t("team.invited_by", { name: info.invited_by, org: info.org, role: t("role." + info.role) }) + " " + t("team.does_" + (info.role === "client" ? "client" : info.role));
+    return authCard(t("team.join", { org: info.org }), lead, form, [t("team.wrong_person")]);
+  }
+
   async function settingsPage() {
     const prof = ME.profile || {};
     const out = [h("h1", {}, t("set.title"))];
@@ -548,16 +641,8 @@
           field(t("set.signatory_title"), h("input", { class: "in", name: "signatory_title", value: prof.signatory_title || "" }))),
         h("button", { class: "btn", type: "submit" }, t("app.save"))), async (d) => { ME.profile = await api("PUT", "/api/profile", d); toast(t("app.saved")); });
       out.push(h("div", { class: "panel" }, h("h2", {}, t("set.profile")), form));
-      const ms = await api("GET", "/api/members");
-      const cs = await api("GET", "/api/clients");
-      const add = submitter(h("form", {},
-        h("div", { class: "grid2" }, field(t("auth.name"), h("input", { class: "in", name: "name", required: true })), field(t("auth.email"), h("input", { class: "in", name: "email", type: "email", required: true, dir: "ltr" }))),
-        h("div", { class: "grid2" }, field(t("app.role"), h("select", { class: "in", name: "role" }, ["auditor", "reviewer", "admin", "client"].map((r) => h("option", { value: r }, t("role." + r))))),
-          field(t("set.temp_password"), h("input", { class: "in", name: "password", type: "text", required: true, minlength: 10 }), t("auth.password_hint"))),
-        cs.length ? field(t("set.client_for"), h("select", { class: "in", name: "client_id" }, h("option", { value: "" }, "—"), cs.map((c) => h("option", { value: c.id }, c.name)))) : null,
-        h("button", { class: "btn", type: "submit" }, t("set.add_member"))), async (d) => { if (!d.client_id) delete d.client_id; await api("POST", "/api/members", d); render(); });
-      out.push(h("div", { class: "panel" }, h("h2", {}, t("set.members")), h("div", { class: "scroll" }, h("table", { class: "t" }, ms.map((m) =>
-        h("tr", {}, h("td", {}, h("b", {}, m.name)), h("td", {}, bdi(m.email)), h("td", {}, t("role." + m.role)))))), h("h2", { style: "margin-top:20px" }, t("set.add_member")), add));
+      out.push(h("div", { class: "panel" }, h("h2", {}, t("team.title")), h("p", { class: "muted" }, t("team.lead")),
+        h("button", { class: "btn", onclick: () => go("/app/team") }, icon("team"), t("team.open"))));
     }
     out.push(h("div", { class: "panel" }, h("h2", {}, t("set.security")), h("p", { class: "muted" }, ME.data_key_external ? t("set.key_external") : t("set.key_local"))));
     return out;
@@ -565,7 +650,7 @@
   function trailTable(entries, verify) {
     return [h("p", {}, h("span", { class: "stat " + (verify.ok ? "good" : "bad") }, verify.ok ? t("trail.intact", { n: verify.checked }) : t("trail.broken", { n: verify.at }))),
       h("div", { class: "scroll" }, h("table", { class: "t" }, entries.map((e) => h("tr", {}, h("td", { class: "n small muted" }, `#${e.seq}`), h("td", { class: "small" }, when(e.at)),
-        h("td", {}, bdi(e.who || "—")), h("td", {}, t("act." + e.action)), h("td", { class: "small muted" }, e.detail.file ? bdi(e.detail.file) : (e.detail.lang || e.detail.format || ""))))))];
+        h("td", {}, bdi(e.who || "—")), h("td", {}, t("act." + e.action)), h("td", { class: "small muted" }, e.detail.file ? bdi(e.detail.file) : e.detail.email ? bdi(e.detail.email) : (e.detail.lang || e.detail.format || ""))))))];
   }
   async function trailPage() {
     const r = await api("GET", "/api/audit");
@@ -583,7 +668,7 @@
   async function emptyHome() {
     const can = ME.can.includes("create_engagement");
     return [welcome(null),
-      h("div", { class: "cta-band" }, icon("upload", "big"), h("div", {}, h("h2", {}, t("home2.start_t")), h("p", {}, t("home2.start_p"))),
+      h("div", { class: "cta-band" }, icon("upload", "big"), h("div", {}, h("h2", {}, t(can ? "home2.start_t" : "home2.wait_t")), h("p", {}, t(can ? "home2.start_p" : "home2.wait_p", { org: ME.org.name }))),
         can ? h("div", { class: "row" }, h("button", { class: "btn", onclick: newEngagement }, t(ME.org.kind === "firm" ? "dash.new" : "dash.new_close")), sampleButton("ghost")) : null)];
   }
   async function dashboard() {
@@ -884,7 +969,7 @@
   const BOT = { el: null, open: false, msgs: [], key: "" };
   function agentSync() {
     const p = location.pathname;
-    const hide = /^\/(signin|register)$/.test(p) || p.startsWith("/app/setup") || /\/ask$/.test(p);
+    const hide = /^\/(signin|register)$/.test(p) || p.startsWith("/invite/") || p.startsWith("/app/setup") || /\/ask$/.test(p);
     if (!BOT.el) {
       BOT.btn = h("button", { class: "bot-btn", type: "button", "aria-expanded": "false", onclick: () => toggleBot() }, h("span", { class: "bot-ring" }), robotSvg());
       BOT.nudge = h("div", { class: "bot-nudge", hidden: true }, "");

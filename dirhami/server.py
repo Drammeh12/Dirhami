@@ -106,7 +106,7 @@ class H(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------ static files
     def static(self, path):
-        if path in PAGES or path.startswith("/app/"):
+        if path in PAGES or path.startswith("/app/") or re.fullmatch(r"/invite/[A-Za-z0-9_-]{10,64}", path):
             path = "/index.html"
         full = os.path.realpath(os.path.join(WEB, path.lstrip("/")))
         if not full.startswith(os.path.realpath(WEB) + os.sep) or not os.path.isfile(full):
@@ -199,6 +199,17 @@ class H(BaseHTTPRequestHandler):
             d = self.data()
             token, _ = auth.login(d.get("email", ""), d.get("password", ""))
             return self.json(200, {"ok": True}, self.set_cookie(token, auth.ABSOLUTE))
+        if path.startswith("/api/invite/"):
+            # Public: anyone holding the one-time link. The token itself is the secret.
+            parts = path[len("/api/invite/"):].split("/")
+            if limited("inv:" + self.ip(), 40, 900):
+                return self.err(429, "rate_limited")
+            if len(parts) == 1 and method == "GET":
+                return self.json(200, svc.invite_info(parts[0]))
+            if len(parts) == 2 and parts[1] == "accept" and method == "POST":
+                d = self.data()
+                uid, org = svc.accept_invite(parts[0], d.get("name", ""), d.get("password", ""))
+                return self.json(200, {"ok": True}, self.set_cookie(auth.start_session(uid, org), auth.ABSOLUTE))
         if path == "/api/logout" and method == "POST":
             auth.logout(self.token())
             return self.json(200, {"ok": True}, self.set_cookie("", 0))
@@ -210,7 +221,11 @@ class H(BaseHTTPRequestHandler):
         n = len(p)
         if p == ["me"] and method == "GET":
             return self.json(200, {**sess, "profile": svc.profile(sess), "setup": store.setting(sess["org"]["id"], "setup", None),
-                                   "model": llm.available(), "data_key_external": store.key_is_from_env()})
+                                   "model": llm.available(), "data_key_external": store.key_is_from_env(),
+                                   "orgs": auth.orgs_of(sess["user"]["id"])})
+        if p == ["me", "org"] and method == "PUT":
+            auth.switch_org(self.token(), sess["user"]["id"], self.data().get("org_id", ""))
+            return self.json(200, {"ok": True})
         if p == ["setup"] and method == "POST":
             return self.json(200, svc.setup(sess, self.data()))
         if p == ["me", "language"] and method == "PUT":
@@ -223,6 +238,18 @@ class H(BaseHTTPRequestHandler):
                 return self.json(200, svc.members(sess))
             d = self.data()
             return self.json(200, svc.add_member(sess, d.get("email", ""), d.get("name", ""), d.get("role", ""), d.get("password", ""), d.get("client_id")))
+        if n == 2 and p[0] == "members" and method in ("PUT", "DELETE"):
+            if method == "DELETE":
+                return self.json(200, svc.remove_member(sess, p[1]))
+            d = self.data()
+            return self.json(200, svc.set_member_role(sess, p[1], d.get("role", ""), d.get("client_id")))
+        if p == ["invites"]:
+            if method == "GET":
+                return self.json(200, svc.invites(sess))
+            d = self.data()
+            return self.json(200, svc.create_invite(sess, d.get("email", ""), d.get("role", ""), d.get("client_id")))
+        if n == 2 and p[0] == "invites" and method == "DELETE":
+            return self.json(200, svc.cancel_invite(sess, p[1]))
         if p == ["clients"]:
             return self.json(200, svc.clients(sess) if method == "GET" else svc.save_client(sess, self.data()))
         if n == 2 and p[0] == "clients" and method == "PUT":

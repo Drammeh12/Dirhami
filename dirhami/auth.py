@@ -19,7 +19,7 @@ IDLE = int(os.environ.get("DIRHAMI_IDLE_MINUTES", "30")) * 60
 ABSOLUTE = 12 * 3600
 LOCK_AFTER, LOCK_SECONDS = 5, 15 * 60
 
-ROLES = ("admin", "auditor", "reviewer", "client")
+ROLES = ("admin", "auditor", "reviewer", "viewer", "client")
 CAN = {
     "manage_org": {"admin"},
     "manage_members": {"admin"},
@@ -30,9 +30,9 @@ CAN = {
     "edit_findings": {"admin", "auditor", "reviewer"},
     "draft_letters": {"admin", "auditor", "reviewer"},
     "approve_letters": {"admin", "reviewer"},
-    "export": {"admin", "auditor", "reviewer"},
-    "view_audit_log": {"admin", "reviewer", "auditor"},
-    "ask_agent": {"admin", "auditor", "reviewer", "client"},
+    "export": {"admin", "auditor", "reviewer", "viewer"},
+    "view_audit_log": {"admin", "reviewer", "auditor", "viewer"},
+    "ask_agent": {"admin", "auditor", "reviewer", "viewer", "client"},
     "manage_integrations": {"admin"},
 }
 COMMON = {"password", "password123", "1234567890", "qwertyuiop", "dirhami123", "letmein123", "welcome123", "admin12345"}
@@ -137,6 +137,27 @@ def session(token: str | None) -> dict | None:
         return None
     return {"user": dict(u), "org": dict(o), "role": m["role"], "client_id": m["client_id"],
             "can": sorted(k for k, roles in CAN.items() if m["role"] in roles)}
+
+
+def start_session(uid: str, org_id: str) -> str:
+    """A new session for this person in this organisation (used after accepting an invite)."""
+    token = secrets.token_urlsafe(32)
+    now = time.time()
+    store.run("INSERT INTO sessions(token, user_id, org_id, created_at, seen_at) VALUES(?,?,?,?,?)", _h(token), uid, org_id, now, now)
+    store.audit(org_id, uid, "signed_in", uid)
+    return token
+
+
+def orgs_of(uid: str) -> list[dict]:
+    rows = store.q("SELECT o.id, o.name, m.role FROM members m JOIN orgs o ON o.id=m.org_id WHERE m.user_id=? ORDER BY o.name", uid)
+    return [dict(r) for r in rows]
+
+
+def switch_org(token: str, uid: str, org_id: str):
+    if not store.q1("SELECT 1 FROM members WHERE org_id=? AND user_id=?", org_id, uid):
+        raise PermissionError("forbidden")
+    store.run("UPDATE sessions SET org_id=? WHERE token=? AND user_id=?", org_id, _h(token), uid)
+    store.audit(org_id, uid, "signed_in", uid)
 
 
 def logout(token: str | None):

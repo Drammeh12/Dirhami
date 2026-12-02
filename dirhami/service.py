@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import time
 from datetime import date
 
@@ -129,6 +130,137 @@ def add_member(sess, email, name, role, password, client_id=None) -> dict:
         c.execute("INSERT INTO members(org_id, user_id, role, client_id) VALUES(?,?,?,?)", (sess["org"]["id"], uid, role, client_id))
     store.audit(sess["org"]["id"], sess["user"]["id"], "member_added", uid, {"email": email, "role": role})
     return {"id": uid}
+
+
+# ---------------------------------------------------------------- team invites
+INVITE_DAYS = 7
+
+
+def _admins(org_id) -> int:
+    return store.q1("SELECT COUNT(*) n FROM members WHERE org_id=? AND role='admin'", org_id)["n"]
+
+
+def invites(sess) -> list[dict]:
+    need(sess, "manage_members")
+    rows = store.q("SELECT i.id, i.email, i.role, i.client_id, i.created_at, i.expires_at, u.name invited_by FROM invites i "
+                   "LEFT JOIN users u ON u.id=i.invited_by WHERE i.org_id=? AND i.used_at IS NULL AND i.expires_at>? ORDER BY i.created_at DESC",
+                   sess["org"]["id"], time.time())
+    return [dict(r) for r in rows]
+
+
+def create_invite(sess, email, role, client_id=None) -> dict:
+    """An admin invites someone by email. Dirhami returns a one-time link; the admin shares it."""
+    need(sess, "manage_members")
+    if role not in auth.ROLES:
+        raise ValueError("role_invalid")
+    if role == "client":
+        if not client_id or not any(c["id"] == client_id for c in store.list_obj("clients", sess["org"]["id"])):
+            raise ValueError("client_required")
+    else:
+        client_id = None
+    email = (email or "").strip().lower()
+    if not auth.EMAIL.match(email):
+        raise ValueError("email_invalid")
+    u = store.q1("SELECT id FROM users WHERE email=?", email)
+    if u and store.q1("SELECT 1 FROM members WHERE org_id=? AND user_id=?", sess["org"]["id"], u["id"]):
+        raise ValueError("already_member")
+    org = sess["org"]["id"]
+    # One open invite per email: a new one replaces the old link.
+    store.run("DELETE FROM invites WHERE org_id=? AND email=? AND used_at IS NULL", org, email)
+    token = secrets.token_urlsafe(24)
+    iid = store.new_id("i")
+    now = time.time()
+    store.run("INSERT INTO invites(id, token, org_id, email, role, client_id, invited_by, created_at, expires_at) VALUES(?,?,?,?,?,?,?,?,?)",
+              iid, auth._h(token), org, email, role, client_id, sess["user"]["id"], now, now + INVITE_DAYS * 86400)
+    store.audit(org, sess["user"]["id"], "invite_sent", iid, {"email": email, "role": role})
+    return {"id": iid, "token": token, "email": email, "role": role, "expires_at": now + INVITE_DAYS * 86400}
+
+
+def cancel_invite(sess, iid):
+    need(sess, "manage_members")
+    r = store.q1("SELECT id, email FROM invites WHERE id=? AND org_id=? AND used_at IS NULL", iid, sess["org"]["id"])
+    if not r:
+        raise NotFound("invite")
+    store.run("DELETE FROM invites WHERE id=?", iid)
+    store.audit(sess["org"]["id"], sess["user"]["id"], "invite_cancelled", iid, {"email": r["email"]})
+    return {"ok": True}
+
+
+def _open_invite(token):
+    r = store.q1("SELECT * FROM invites WHERE token=?", auth._h(token or ""))
+    if not r or r["used_at"] or r["expires_at"] < time.time():
+        raise NotFound("invite")
+    return r
+
+
+def invite_info(token) -> dict:
+    """What the person opening the link sees: who invited them, to which organisation, as what."""
+    r = _open_invite(token)
+    org = store.q1("SELECT name FROM orgs WHERE id=?", r["org_id"])
+    by = store.q1("SELECT name FROM users WHERE id=?", r["invited_by"])
+    return {"email": r["email"], "role": r["role"], "org": org["name"] if org else "", "invited_by": by["name"] if by else "",
+            "has_account": bool(store.q1("SELECT 1 FROM users WHERE email=?", r["email"]))}
+
+
+def accept_invite(token, name, password) -> str:
+    """New people choose their own name and password. People who already have an account confirm with their password.
+    Returns the user id; the caller signs them in to the inviting organisation."""
+    r = _open_invite(token)
+    u = store.q1("SELECT * FROM users WHERE email=?", r["email"])
+    now = time.time()
+    if u:
+        if not auth.check_pw(password or "", u["pw"]):
+            raise PermissionError("bad_login")
+        uid = u["id"]
+    else:
+        name = (name or "").strip()[:200]
+        if not name:
+            raise ValueError("fields_required")
+        p = auth.password_problem(password or "", r["email"])
+        if p:
+            raise ValueError(p)
+        uid = store.new_id("u")
+    with store.tx() as c:
+        cur = c.execute("UPDATE invites SET used_at=? WHERE id=? AND used_at IS NULL", (now, r["id"]))
+        if cur.rowcount != 1:  # someone used this link a moment ago
+            raise NotFound("invite")
+        if not u:
+            c.execute("INSERT INTO users(id, email, name, pw, lang, created_at) VALUES(?,?,?,?,?,?)", (uid, r["email"], name, auth.hash_pw(password), "en", now))
+        c.execute("INSERT OR IGNORE INTO members(org_id, user_id, role, client_id) VALUES(?,?,?,?)", (r["org_id"], uid, r["role"], r["client_id"]))
+    store.audit(r["org_id"], uid, "invite_accepted", r["id"], {"email": r["email"], "role": r["role"]})
+    return uid, r["org_id"]
+
+
+def set_member_role(sess, uid, role, client_id=None) -> dict:
+    need(sess, "manage_members")
+    org = sess["org"]["id"]
+    m = store.q1("SELECT role FROM members WHERE org_id=? AND user_id=?", org, uid)
+    if not m:
+        raise NotFound("member")
+    if role not in auth.ROLES:
+        raise ValueError("role_invalid")
+    if role == "client" and not (client_id and any(c["id"] == client_id for c in store.list_obj("clients", org))):
+        raise ValueError("client_required")
+    if m["role"] == "admin" and role != "admin" and _admins(org) == 1:
+        raise ValueError("last_admin")
+    store.run("UPDATE members SET role=?, client_id=? WHERE org_id=? AND user_id=?", role, client_id if role == "client" else None, org, uid)
+    store.audit(org, sess["user"]["id"], "member_role_changed", uid, {"from": m["role"], "role": role})
+    return {"ok": True}
+
+
+def remove_member(sess, uid) -> dict:
+    need(sess, "manage_members")
+    org = sess["org"]["id"]
+    m = store.q1("SELECT role FROM members WHERE org_id=? AND user_id=?", org, uid)
+    if not m:
+        raise NotFound("member")
+    if m["role"] == "admin" and _admins(org) == 1:
+        raise ValueError("last_admin")
+    with store.tx() as c:
+        c.execute("DELETE FROM members WHERE org_id=? AND user_id=?", (org, uid))
+        c.execute("DELETE FROM sessions WHERE org_id=? AND user_id=?", (org, uid))  # signed out of this organisation at once
+    store.audit(org, sess["user"]["id"], "member_removed", uid)
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- clients and engagements

@@ -170,6 +170,78 @@ class E2E(unittest.TestCase):
         s, r, _ = c.call("POST", f"/api/engagements/{eid}/run", {})
         self.assertEqual(s, 403)
 
+    def test_team_invites(self):
+        a = Client(self.base)
+        a.call("POST", "/api/register", {"email": "partner@team.example", "password": "Dubai-Lead-2026x", "name": "Layla", "org": "Team Audit"})
+        s, cl, _ = a.call("POST", "/api/clients", {"name": "Rimal Trading LLC", "trn": "100111222300003", "address": "Business Bay, Dubai", "emirate": "Dubai", "email": "f@rimal.example"})
+        s, eng, _ = a.call("POST", "/api/engagements", {"client_id": cl["id"], "name": "Oct", "period_start": "2026-10-01", "period_end": "2026-10-31"})
+        # The admin invites a viewer; the link is one-time and names the organisation and role.
+        s, inv, _ = a.call("POST", "/api/invites", {"email": " Viewer@Team.example ", "role": "viewer"})
+        self.assertEqual((s, inv["email"], inv["role"]), (200, "viewer@team.example", "viewer"))
+        s, lst, _ = a.call("GET", "/api/invites")
+        self.assertEqual([i["email"] for i in lst], ["viewer@team.example"])
+        self.assertNotIn("token", lst[0])
+        v = Client(self.base)
+        s, info, _ = v.call("GET", f"/api/invite/{inv['token']}")
+        self.assertEqual((s, info["org"], info["role"], info["has_account"]), (200, "Team Audit", "viewer", False))
+        s, r, _ = v.call("POST", f"/api/invite/{inv['token']}/accept", {"name": "Sara", "password": "short"})
+        self.assertEqual(s, 400)
+        s, r, _ = v.call("POST", f"/api/invite/{inv['token']}/accept", {"name": "Sara", "password": "Desert-Look-2026"})
+        self.assertEqual(s, 200, r)
+        s, me, _ = v.call("GET", "/api/me")
+        self.assertEqual((me["org"]["name"], me["role"]), ("Team Audit", "viewer"))
+        # A viewer can look and ask, but not change anything.
+        s, r, _ = v.call("GET", f"/api/engagements/{eng['id']}")
+        self.assertEqual(s, 200)
+        for m, path, body in (("POST", f"/api/engagements/{eng['id']}/run", {}), ("POST", "/api/invites", {"email": "x@y.example", "role": "admin"}),
+                              ("POST", "/api/clients", {"name": "X"})):
+            s, r, _ = v.call(m, path, body)
+            self.assertEqual(s, 403, path)
+        # The link cannot be used twice, and the invite is no longer pending.
+        s, r, _ = Client(self.base).call("POST", f"/api/invite/{inv['token']}/accept", {"name": "Eve", "password": "Another-Pass-2026"})
+        self.assertEqual(s, 404)
+        s, lst, _ = a.call("GET", "/api/invites")
+        self.assertEqual(lst, [])
+        # Promote to auditor; the change applies at once.
+        s, ms, _ = a.call("GET", "/api/members")
+        sara = next(m for m in ms if m["email"] == "viewer@team.example")
+        self.assertEqual(a.call("PUT", f"/api/members/{sara['id']}", {"role": "auditor"})[0], 200)
+        s, me, _ = v.call("GET", "/api/me")
+        self.assertIn("run_analysis", me["can"])
+        # The last admin cannot be removed or demoted.
+        admin = next(m for m in ms if m["email"] == "partner@team.example")
+        s, r, _ = a.call("DELETE", f"/api/members/{admin['id']}")
+        self.assertEqual((s, r["error"]), (400, "last_admin"))
+        s, r, _ = a.call("PUT", f"/api/members/{admin['id']}", {"role": "viewer"})
+        self.assertEqual((s, r["error"]), (400, "last_admin"))
+        # Removing someone signs them out of the organisation immediately.
+        self.assertEqual(a.call("DELETE", f"/api/members/{sara['id']}")[0], 200)
+        self.assertEqual(v.call("GET", "/api/me")[0], 401)
+        # An invite can be cancelled; its link then stops working.
+        s, inv2, _ = a.call("POST", "/api/invites", {"email": "late@team.example", "role": "reviewer"})
+        self.assertEqual(a.call("DELETE", f"/api/invites/{inv2['id']}")[0], 200)
+        self.assertEqual(Client(self.base).call("GET", f"/api/invite/{inv2['token']}")[0], 404)
+        # Someone who already has an account joins with their own password.
+        o = Client(self.base)
+        o.call("POST", "/api/register", {"email": "own@else.example", "password": "Gulf-Harbour-2026", "name": "Omar", "org": "Omar Co"})
+        s, inv3, _ = a.call("POST", "/api/invites", {"email": "own@else.example", "role": "reviewer"})
+        s, info, _ = o.call("GET", f"/api/invite/{inv3['token']}")
+        self.assertTrue(info["has_account"])
+        s, r, _ = o.call("POST", f"/api/invite/{inv3['token']}/accept", {"password": "wrong-pass-1"})
+        self.assertEqual(s, 401)
+        s, r, _ = o.call("POST", f"/api/invite/{inv3['token']}/accept", {"password": "Gulf-Harbour-2026"})
+        self.assertEqual(s, 200)
+        s, me, _ = o.call("GET", "/api/me")
+        self.assertEqual((me["org"]["name"], me["role"]), ("Team Audit", "reviewer"))
+        self.assertEqual(sorted(x["name"] for x in me["orgs"]), ["Omar Co", "Team Audit"])
+        own = next(x for x in me["orgs"] if x["name"] == "Omar Co")
+        self.assertEqual(o.call("PUT", "/api/me/org", {"org_id": own["id"]})[0], 200)
+        self.assertEqual(o.call("GET", "/api/me")[1]["org"]["name"], "Omar Co")
+        self.assertEqual(v.call("PUT", "/api/me/org", {"org_id": own["id"]})[0], 401)
+        s, trail, _ = a.call("GET", "/api/audit")
+        acts = {e["action"] for e in trail["entries"]}
+        self.assertTrue({"invite_sent", "invite_accepted", "invite_cancelled", "member_role_changed", "member_removed"} <= acts)
+
     def test_person_chooses_the_task(self):
         a = Client(self.base)
         s, r, _ = a.call("POST", "/api/register", {"email": "tasks@firm.example", "password": "Rimal-Choice-2026", "name": "Huda", "org": "Huda Audit"})
