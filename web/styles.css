@@ -642,3 +642,33 @@ body:has(.modal-bg) .bot { display: none; }
 .trust-strip .lock .ic { width: 17px; height: 17px; stroke-width: 2; }
 .trust-strip a { font-weight: 600; white-space: nowrap; }
 .trust-strip a { color: var(--teal-ink); }
+/* "Powered by Dirhami AI": one compact row, always fully visible at the bottom of the menu */
+.ai-card { display: flex; align-items: center; gap: 12px; text-align: start; justify-items: initial; padding: 12px 14px; flex: none; }
+.ai-card .ai-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(63,224,197,.14); flex: none; }
+.ai-card .ai-ic .spark { width: 22px; height: 22px; }
+.ai-card .ai-txt { display: grid; gap: 3px; min-width: 0; }
+.ai-card .ai-txt b { font-size: 14.5px; line-height: 1.25; }
+.ai-card .model { margin-top: 0; font-size: 12px; }
+.side { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.side::-webkit-scrollbar { display: block; width: 6px; }
+.side::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; }
+/* Short laptop screens: a tighter menu so everything fits without scrolling */
+@media (min-width: 1024px) and (max-height: 980px) {
+  .side { padding: 14px 14px 12px; }
+  .side .side-top { padding-bottom: 12px; }
+  .side .brand img { height: 38px; }
+  .side nav { gap: 2px; }
+  .side nav a { padding: 7px 12px; font-size: 14px; border-radius: 10px; }
+  .side nav a .ic { width: 18px; height: 18px; }
+  .side nav hr { margin: 6px 8px; }
+  .side .grow { min-height: 10px; }
+  .ai-card { padding: 9px 12px; }
+  .ai-card .ai-ic { width: 32px; height: 32px; }
+}
+@media (min-width: 1024px) and (max-height: 680px) {
+  .side .brand img { height: 30px; } .side .side-top { padding-bottom: 6px; } .side nav hr { margin: 3px 8px; } .side .grow { min-height: 4px; }
+  .side nav a { padding: 4px 12px; font-size: 13px; }
+}
+.ai-card .ai-ic .spark { position: static; inset: auto; transform: none; margin: 0; }
+.ai-card .ai-txt b { font-size: 14px; white-space: nowrap; }
+.ai-card .ai-ic .spark { display: block; }

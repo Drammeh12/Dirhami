@@ -421,8 +421,9 @@
       return null;
     };
     const items = NAV.map(([k, ic, label]) => navLink(engHref(k), ic, t(label), active === k, badge(k)));
-    const ai = h("div", { class: "ai-card" }, icon("sparkle", "spark"), h("b", {}, t("side.powered")), h("span", {}, t("side.tagline")),
-      h("span", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? "" : t("app.model_off_hint") }, h("i"), ME.model ? t("app.model_on") : t("app.model_off")));
+    const ai = h("div", { class: "ai-card" }, h("span", { class: "ai-ic" }, icon("sparkle", "spark")),
+      h("div", { class: "ai-txt" }, h("b", {}, t("side.powered")),
+        h("span", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? "" : t("app.model_off_hint") }, h("i"), ME.model ? t("app.model_on") : t("app.model_off"))));
     const side = h("aside", { class: "side", id: "side" },
       h("div", { class: "side-top" }, link("/", h("img", { src: "/img/logo-light.png", alt: "Dirhami" }), "brand"),
         h("button", { class: "icon-btn close-side", "aria-label": t("app.close"), onclick: () => document.body.classList.remove("nav-open") }, icon("close"))),
