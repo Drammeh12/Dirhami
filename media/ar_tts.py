@@ -161,3 +161,32 @@ def save(a, fn, sr=22050):
 
 if __name__ == "__main__":
     ipa, a = synth(sys.argv[1]); print(ipa, round(len(a) / 22050, 2)); save(a, sys.argv[2])
+
+
+# Pauses at punctuation, like a person reading: each phrase is spoken on its own and followed by
+# a silence that depends on the mark (comma short, colon longer, full stop longest).
+PAUSE = {"،": 0.28, ",": 0.28, "؛": 0.35, ":": 0.35, ".": 0.55, "؟": 0.55, "?": 0.55, "!": 0.55}
+
+
+def _trim(a, thr=0.008, pad=0.03, sr=22050):
+    idx = np.where(np.abs(a) > thr)[0]
+    if not len(idx):
+        return a[:0]
+    p = int(pad * sr)
+    return a[max(0, idx[0] - p): idx[-1] + p]
+
+
+def synth_paced(text: str, length=1.0, sr=22050):
+    parts = re.findall(r"[^،,؛:.؟?!]+[،,؛:.؟?!]?", text)
+    out, ipas = [], []
+    for k, part in enumerate(parts):
+        part = part.strip()
+        if not re.search(r"[؀-ۿ]", part):
+            continue
+        ipa, a = synth(part, length)
+        ipas.append(ipa)
+        out.append(_trim(a))
+        mark = part[-1] if part[-1] in PAUSE else ""
+        if k < len(parts) - 1:
+            out.append(np.zeros(int(PAUSE.get(mark, 0.12) * sr), dtype=np.float32))
+    return " | ".join(ipas), np.concatenate(out) if out else np.zeros(1, dtype=np.float32)
