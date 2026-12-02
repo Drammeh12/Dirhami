@@ -1199,5 +1199,6 @@
  "act.member_role_changed": "Changed a person's role",
  "act.member_removed": "Removed a person",
  "home2.wait_t": "Nothing to work on yet",
- "home2.wait_p": "When someone at {org} adds a period or loads records, it appears here for you."
+ "home2.wait_p": "When someone at {org} adds a period or loads records, it appears here for you.",
+ "about.d7": "Lets a team work together: invite auditors, reviewers and viewers, each with their own sign-in and role"
 }

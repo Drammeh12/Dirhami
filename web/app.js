@@ -256,7 +256,7 @@
       h("img", { src: "/img/logo.png", alt: "Dirhami", class: "about-logo" }),
       h("h1", {}, t("about.title")), h("p", { class: "lead" }, t("about.lead")),
       h("h2", {}, t("about.problem_t")), h("p", {}, t("about.problem_p")),
-      h("h2", {}, t("about.does_t")), list("about.d", 6),
+      h("h2", {}, t("about.does_t")), list("about.d", 7),
       h("h2", {}, t("about.how_t")), list("about.h", 4, "ol"),
       h("h2", {}, t("about.safe_t")), list("about.s", 5),
       h("h2", {}, t("about.who_t")), h("p", {}, t("about.who_p")),

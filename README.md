@@ -14,6 +14,7 @@ Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
 | Audit | Engagements per client and period, evidence-linked findings with explainable risk scores, statuses and reviewer notes, risk-based sampling, a hash-chained audit trail. |
 | Financial analysis | Cash flow, receivables ageing, revenue and spending breakdowns, a 30-day forecast with every assumption written out, health indicators. |
 | Reporting and letters | Audit summary (PDF), workpapers (Excel), and evidence-based claim, refund, enquiry and VAT letters (PDF, Word) in English and Arabic, with a maker-checker approval. Nothing is ever sent automatically. |
+| Team | An admin invites people by a one-time link (shared by WhatsApp or email) as Administrator, Auditor, Reviewer or Viewer. Roles can be changed or removed at any time, and every change is in the audit trail. A letter must be approved by someone other than its drafter. |
 
 ## How the agent works
 
@@ -58,7 +59,7 @@ The website's "Watch the demo" button asks for English or Arabic, then plays `we
 python -m unittest tests.test_e2e -v
 ```
 
-Covers the full journey over HTTP (sample company, analysis, agent in English and Arabic, letters, exports), isolation between organisations, maker-checker, role limits, file validation, account lockout, the figure guard and VAT recoverability.
+Covers the full journey over HTTP (sample company, analysis, agent in English and Arabic, letters, exports), isolation between organisations, team invites and roles, maker-checker, role limits, file validation, account lockout, the figure guard and VAT recoverability.
 
 ## Layout
 
