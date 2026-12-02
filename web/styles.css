@@ -620,3 +620,18 @@ a.kcard:hover { text-decoration: none; border-color: #c9d6f7; }
 @media print { .bot { display: none !important; } }
 .bot-msg a { margin-inline-start: 10px; }
 @media (max-width: 1023px) { .bot.in-app .bot-panel { max-height: calc(100dvh - 210px); } .bot-panel { max-height: calc(100dvh - 130px); } }
+
+/* "Your files are encrypted; Dirhami only reads" at the end of every page */
+.trust-strip { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--ink-2);
+  background: #eef6f4; border: 1px solid #cfe9e2; border-radius: 12px; padding: 10px 16px; margin: 28px auto 0; max-width: 980px; }
+.foot .trust-strip { margin: 0 auto 22px; width: calc(100% - 32px); }
+.auth { align-content: center; }
+.auth .trust-strip { margin: 18px auto 0; max-width: 520px; }
+.auth-points { list-style: none; padding: 0; margin: 18px auto 0; max-width: 520px; width: 100%; display: grid; gap: 8px; }
+.auth-points li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); }
+.auth-points .ic { width: 18px; height: 18px; color: var(--teal-ink); margin-top: 2px; }
+.about-logo { height: 64px; width: auto; display: block; margin-bottom: 18px; }
+.prose.about h2 { margin-top: 34px; }
+.steps-ol { padding-inline-start: 22px; display: grid; gap: 8px; }
+.steps-ol li::marker { color: var(--teal-ink); font-weight: 700; }
+.bot[hidden] { display: none; }

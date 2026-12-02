@@ -102,8 +102,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 7. Close on the dashboard
   begin();
   if (!AR) { await click('.topbar .lang > button'); await sleep(400); await click('.topbar .lang li button[lang=ar]'); await sleep(1000); }
-  await click('.side nav a[href$="/overview"]'); await sleep(1500);
-  await p.mouse.move(640, 300, { steps: 15 });
+  await click('.side nav a[href$="/overview"]'); await sleep(1200);
+  // The agent in the corner: tap it, it greets and offers the next step.
+  const bb = await p.locator('.bot-btn').boundingBox();
+  await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 18 }); await sleep(250);
+  await p.locator('.bot-btn').click({ force: true }); await sleep(1800);
+  await move('.bot-chip >> nth=0'); await sleep(600);
   await finish();
   await sleep(600);
   const vpath = await p.video().path();

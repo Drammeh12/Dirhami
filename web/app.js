@@ -163,9 +163,10 @@
         h("button", { class: "menu-btn", "aria-label": t("nav.menu"), onclick: () => nav.classList.toggle("open") }, "☰")));
     return h("header", { class: "top" }, nav);
   }
-  const footer = () => h("footer", { class: "foot" }, h("div", { class: "wrap" },
+  const trustStrip = () => h("div", { class: "trust-strip", role: "note" }, h("span", { "aria-hidden": "true" }, "🔒"), h("span", {}, t("trust.strip")));
+  const footer = () => h("footer", { class: "foot" }, trustStrip(), h("div", { class: "wrap" },
     h("div", {}, h("div", {}, t("foot.rights")), h("div", {}, t("foot.disclaimer"))),
-    h("nav", {}, link("/privacy", t("nav.privacy")), link("/terms", t("nav.terms")), link("/security", t("nav.security")), link("/contact", t("nav.contact")))));
+    h("nav", {}, link("/about", t("nav.about")), link("/privacy", t("nav.privacy")), link("/terms", t("nav.terms")), link("/security", t("nav.security")), link("/contact", t("nav.contact")))));
   const pub = (active, ...main) => [topNav(active), h("main", { id: "main" }, ...main), footer()];
 
   function proofCard() {
@@ -220,10 +221,20 @@
   }
   security.title = "security.title";
   function about() {
-    return pub("/about", h("div", { class: "page" }, h("div", { class: "wrap prose" },
-      h("h1", {}, t("about.title")), h("p", { class: "lead" }, t("about.p1")), h("p", {}, t("about.p2")), h("p", {}, t("about.p3")),
-      h("h2", {}, t("about.principles_t")), h("ul", { class: "ticks", style: "columns:1" }, [1, 2, 3, 4].map((i) => h("li", {}, t(`about.pr${i}`)))),
-      h("p", { class: "muted", style: "margin-top:28px" }, t("about.founder")))));
+    const list = (pre, n, cls) => h(cls === "ol" ? "ol" : "ul", { class: cls === "ol" ? "steps-ol" : "ticks", style: "columns:1" }, Array.from({ length: n }, (_, i) => h("li", {}, t(`${pre}${i + 1}`))));
+    return pub("/about", h("div", { class: "page" }, h("div", { class: "wrap prose about" },
+      h("img", { src: "/img/logo.png", alt: "Dirhami", class: "about-logo" }),
+      h("h1", {}, t("about.title")), h("p", { class: "lead" }, t("about.lead")),
+      h("h2", {}, t("about.problem_t")), h("p", {}, t("about.problem_p")),
+      h("h2", {}, t("about.does_t")), list("about.d", 6),
+      h("h2", {}, t("about.how_t")), list("about.h", 4, "ol"),
+      h("h2", {}, t("about.safe_t")), list("about.s", 5),
+      h("h2", {}, t("about.who_t")), h("p", {}, t("about.who_p")),
+      h("h2", {}, t("about.principles_t")), list("about.pr", 4),
+      h("h2", {}, t("about.sample_t")), h("p", {}, t("about.sample_p")),
+      h("h2", {}, t("about.built_t")), h("p", {}, t("about.built_p")),
+      h("p", { class: "muted" }, h("a", { href: "mailto:Saleem@bashcloud.io" }, t("about.contact"))),
+      h("div", { class: "row", style: "margin-top:24px" }, h("button", { class: "btn", type: "button", onclick: demoModal }, icon("play"), t("demo.watch")), link("/register", t("nav.register"), "btn ghost")))));
   }
   about.title = "about.title";
   function faq() {
@@ -263,7 +274,8 @@
     pick();
   }
   function authCard(title, lead, form, foot) {
-    return [topNav(null), h("main", { id: "main", class: "auth" }, h("div", { class: "card" }, h("h1", {}, title), lead ? h("p", { class: "muted" }, lead) : null, form, h("p", { class: "small muted", style: "margin:18px 0 0" }, foot)))];
+    const points = h("ul", { class: "auth-points" }, [1, 2, 3, 4].map((i) => h("li", {}, icon("check"), h("span", {}, t("auth.point" + i)))));
+    return [topNav(null), h("main", { id: "main", class: "auth" }, h("div", { class: "card" }, h("h1", {}, title), lead ? h("p", { class: "muted" }, lead) : null, form, h("p", { class: "small muted", style: "margin:18px 0 0" }, foot)), points), trustStrip()];
   }
   function submitter(form, fn) {
     const errBox = h("div", { class: "err", role: "alert", hidden: true });
@@ -388,14 +400,15 @@
         navLink("/app/engagements", "folder", t(engWord()), active === "engagements"),
         navLink("/app/clients", "building", t(clientsWord()), active === "clients"),
         ME.can.includes("view_audit_log") ? navLink("/app/audit", "clock", t("app.audit_log"), active === "audit") : null,
-        navLink("/app/settings", "settings", t("app.settings"), active === "settings")),
+        navLink("/app/settings", "settings", t("app.settings"), active === "settings"),
+        navLink("/about", "info", t("app.about"), false)),
       h("div", { class: "grow" }), ai);
     const scrim = h("div", { class: "scrim", onclick: () => document.body.classList.remove("nav-open") });
     const bottom = h("nav", { class: "bottom-nav", "aria-label": t("nav.menu") },
       [["overview", "home", "nav2.overview"], ["reconciliation", "reconcile", "nav2.reconcile_short"], ["findings", "shield", "nav2.audit_short"], ["ask", "ask", "nav2.ask_short"]]
         .map(([k, ic, label]) => link(engHref(k), [icon(ic), h("span", {}, t(label))], active === k ? "on" : null)),
       h("button", { onclick: () => document.body.classList.add("nav-open") }, icon("more"), h("span", {}, t("nav2.more"))));
-    root.replaceChildren(h("div", { class: "app" }, side, scrim, h("div", { class: "main" }, topBar(), h("main", { id: "main", class: "content" }, ...content)), bottom));
+    root.replaceChildren(h("div", { class: "app" }, side, scrim, h("div", { class: "main" }, topBar(), h("main", { id: "main", class: "content" }, ...content, trustStrip())), bottom));
     document.body.classList.remove("nav-open");
   }
 
