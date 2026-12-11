@@ -27,7 +27,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses Git's SHA-256 object format, which actions/checkout cannot fetch
+      # by commit. A plain clone of the branch works with both formats.
+      - name: Get the code
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/${{ github.repository }}.git" .
 
       - name: Work out the image name and tag
         id: img
