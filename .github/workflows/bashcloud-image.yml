@@ -28,9 +28,12 @@ jobs:
       packages: write
     steps:
       # This repository uses Git's SHA-256 object format, which actions/checkout cannot fetch
-      # by commit. A plain clone of the branch works with both formats.
+      # by commit. A plain clone of the branch works with both formats. The job's own token
+      # lets the clone work when the repository is private.
       - name: Get the code
-        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/${{ github.repository }}.git" .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" .
 
       - name: Work out the image name and tag
         id: img
