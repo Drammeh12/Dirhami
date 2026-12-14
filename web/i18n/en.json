@@ -1215,7 +1215,7 @@
  "trace.handoff.plan": "Work assigned to: {agents}",
  "trace.handoff.review": "Sent {n} possible findings to the Verifier",
  "trace.handoff.question": "Asked the Discrepancy agent whether {amount} to {party} is a regular payment",
- "trace.handoff.rejected": "Rejected {n} items and recorded why",
+ "trace.handoff.rejected": "Rejected {n} items and recorded why: {reasons}",
  "trace.check_payments": "{rows} payments checked; {n} possible repeats ({same_invoice} with the same invoice number)",
  "trace.check_recurrence": "{party}: this amount was paid {n} times in the register; regular: {regular}",
  "trace.verify_findings": "{kept} findings confirmed against the original rows, {rejected} rejected",
@@ -1232,5 +1232,13 @@
  "verdict.possible_issue": "Possible issue",
  "verdict.needs_human_review": "Needs human review",
  "fd.verified": "Checked by the Verifier agent against the original rows.",
- "role.payment": "Payment"
+ "role.payment": "Payment",
+ "trace.handoff.more_questions": "Asked the Discrepancy agent about {n} more payments the same way",
+ "why.different_invoice_numbers": "each with its own invoice number",
+ "why.regular_payment": "regular payments (a monthly pattern, or invoices for different months)",
+ "why.different_amounts": "same number but different amounts",
+ "why.split_across_lines": "one invoice split across lines",
+ "why.refunded": "already refunded",
+ "why.evidence_missing": "rows not found",
+ "why.amount_does_not_match_source": "amount differs from the original row"
 }

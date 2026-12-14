@@ -22,9 +22,13 @@ to the user as the trace, so a reviewer can follow exactly who did what and why.
 from __future__ import annotations
 
 import time
+from collections import Counter
 from datetime import date
 
 from . import analysis, findings as F, payments as P, recon, vat
+
+
+SHOWN_QUESTIONS = 3  # questions between agents shown one by one in the trace; the rest are counted
 
 
 class Case:
@@ -108,14 +112,18 @@ class DiscrepancyAgent(Agent):
                           "params": {"n": len(fs), "high": sum(1 for f in fs if f["severity"] == "high")}}) or []
         cands = []
         if P.payments(case.records):
-            cands = self.step(case, "check_payments", lambda: P.candidates(case.records), lambda c: {"code": "trace.check_payments", "params": {
+            case.register = reg = P.Register(case.records)
+            cands = self.step(case, "check_payments", lambda: P.candidates(case.records, reg), lambda c: {"code": "trace.check_payments", "params": {
                 "n": len(c), "rows": len(P.payments(case.records)), "same_invoice": sum(1 for x in c if x["rule"] == "same_invoice")}}) or []
         return found, cands
 
-    def answer(self, case: Case, cand: dict, question: str):
-        """The Verifier asked something about a candidate; look at the whole register and answer."""
-        if question == "is_it_recurring":
-            cand["recurrence"] = self.step(case, "check_recurrence", lambda: P.recurrence(case.records, cand), lambda r: {
+    def answer(self, case: Case, cand: dict, question: str, quiet: bool = False):
+        """The Verifier asked something about a candidate; look at the whole register and answer.
+        After the first few, answers are counted in one summary line rather than one line each."""
+        if question == "is_it_recurring" and quiet:
+            cand["recurrence"] = P.recurrence(case.records, cand, getattr(case, "register", None))
+        elif question == "is_it_recurring":
+            cand["recurrence"] = self.step(case, "check_recurrence", lambda: P.recurrence(case.records, cand, getattr(case, "register", None)), lambda r: {
                 "code": "trace.check_recurrence", "params": {"party": cand.get("supplier") or "", "n": r["occurrences"], "regular": "yes" if r["regular"] else "no"}})
         return cand
 
@@ -136,17 +144,23 @@ class VerifierAgent(Agent):
 
     def check_candidates(self, case: Case, cands: list[dict], discrepancy: DiscrepancyAgent) -> list[dict]:
         """Confirm, downgrade or reject each proposed duplicate; ask the Discrepancy agent when unsure."""
-        out = []
+        out, reg, asked = [], getattr(case, "register", None), 0
         for c in cands:
-            v = P.verify(case.records, c)
+            v = P.verify(case.records, c, reg)
             if v["verdict"] == "ask":
-                case.handoff("verifier", "discrepancy", "question", party=c.get("supplier") or "", amount=c["amounts"][0])
-                c = discrepancy.answer(case, c, v["question"])
-                v = P.verify(case.records, c)
+                asked += 1
+                quiet = asked > SHOWN_QUESTIONS
+                if not quiet:
+                    case.handoff("verifier", "discrepancy", "question", party=c.get("supplier") or "", amount=c["amounts"][0])
+                c = discrepancy.answer(case, c, v["question"], quiet=quiet)
+                v = P.verify(case.records, c, reg)
             if v["verdict"] == "rejected":
-                case.rejected.append({"records": c["records"], "type": "duplicate_candidate", "reason": v["reason"], "party": c.get("supplier")})
+                case.rejected.append({"records": c["records"], "type": "duplicate_candidate", "reason": v["reason"], "party": c.get("supplier"),
+                                      "amount": c["amounts"][-1], "invoice_numbers": c.get("invoice_numbers"), "dates": c.get("dates")})
                 continue
             out.append(P.to_finding(case.records, c, v, F._finding, F._ev))
+        if asked > SHOWN_QUESTIONS:
+            case.handoff("verifier", "discrepancy", "more_questions", n=asked - SHOWN_QUESTIONS)
         return out
 
     def run(self, case: Case, fs: list[dict], cands: list[dict], discrepancy: DiscrepancyAgent):
@@ -155,7 +169,9 @@ class VerifierAgent(Agent):
         fs = self.step(case, "verify_findings", lambda: self.check_findings(case, fs) + self.check_candidates(case, cands, discrepancy),
                        lambda kept: {"code": "trace.verify_findings", "params": {"kept": len(kept), "rejected": n_before - len(kept)}}) or []
         if case.rejected:
-            case.handoff("verifier", "report", "rejected", n=len(case.rejected))
+            why = Counter(x["reason"] for x in case.rejected)
+            case.handoff("verifier", "report", "rejected", n=len(case.rejected),
+                         reasons=[{"reason": k, "n": v} for k, v in why.most_common()])
 
         def _totals():
             c = validate(case.records, case.out.get("recon") or {}, case.out.get("vat") or {}, case.out.get("analysis") or {})
@@ -192,9 +208,11 @@ class Orchestrator(Agent):
 
     def plan(self, case: Case) -> list[str]:
         team = ["documents"]
-        if "reconcile" in case.parts:
+        # An agent joins only when the request needs it and the documents give it something to work on:
+        # a payments register alone has nothing to reconcile and no VAT lines.
+        if "reconcile" in case.parts and case.kinds & {"bank", "ledger", "sales_invoices", "purchase_invoices", "provider"}:
             team.append("reconciliation")
-        if "vat" in case.parts:
+        if "vat" in case.parts and case.kinds & {"sales_invoices", "purchase_invoices", "ledger", "tax_invoice"}:
             team.append("vat")
         if "analysis" in case.parts:
             team.append("analysis")

@@ -782,7 +782,7 @@
   }
 
   const traceText = (s) => (s.summary ? t(s.summary.code, Object.fromEntries(Object.entries(s.summary.params || {}).map(([k, v]) =>
-    [k, Array.isArray(v) ? v.map((x) => (L["kind." + x] ? t("kind." + x) : x)).join(", ")
+    [k, Array.isArray(v) ? v.map((x) => (x && typeof x === "object" && x.reason ? `${x.n} ${t("why." + x.reason)}` : L["kind." + x] ? t("kind." + x) : x)).join(", ")
       : k === "agents" ? String(v).split(", ").map((x) => (L["agent." + x] ? t("agent." + x) : x)).join(", ")
       : k === "to" && L["agent." + v] ? t("agent." + v) : k === "amount" && /^-?\d+(\.\d+)?$/.test(String(v)) ? money(v) : v]))) : "");
   function traceList(steps, live) {

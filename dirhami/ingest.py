@@ -44,7 +44,7 @@ SYN = {
     "vat_rate": ["vat rate", "vat %", "tax rate", "rate %", "نسبة الضريبة", "taux tva", "taux de tva"],
     "currency": ["currency", "ccy", "cur", "العملة", "devise"],
     "emirate": ["emirate", "place of supply", "الإمارة", "مكان التوريد", "émirat"],
-    "category": ["category", "expense type", "expense category", "nature", "expense area", "expenditure category", "service area", "department", "directorate", "cost centre", "cost center", "service expense", "purpose", "الفئة", "نوع المصروف", "catégorie"],
+    "category": ["category", "account description", "subjective description", "expense description", "expense type", "expense category", "nature", "expense area", "expenditure category", "service area", "department", "directorate", "cost centre", "cost center", "service expense", "purpose", "الفئة", "نوع المصروف", "catégorie"],
     "treatment": ["vat treatment", "tax code", "vat code", "المعاملة الضريبية", "traitement tva", "code tva"],
     "fees": ["fee", "fees", "commission", "processing fee", "الرسوم", "العمولة", "frais", "commission"],
     "payout": ["payout", "payout id", "settlement", "settlement id", "batch", "batch id", "رقم التسوية", "versement"],
@@ -63,6 +63,9 @@ def _norm(s) -> str:
 _SYN_NORM = {k: sorted({_norm(w) for w in v}, key=len, reverse=True) for k, v in SYN.items()}
 
 
+_QUALIFIERS = ("type", "code", "line", "level", "creation", "date")
+
+
 def map_header(cell) -> str | None:
     h = _norm(cell)
     if not h:
@@ -71,9 +74,14 @@ def map_header(cell) -> str | None:
         if h in words:
             return field
     # Longer, more specific phrases first ("vat amount" before "amount").
+    # A trailing word that changes the meaning ("Vendor Type", "Cost Centre Code", "Invoice Line Number",
+    # "Invoice Creation Date", "Cost Centre Level 2 Description") blocks a match on the rest of the heading.
+    quals = [q for q in _QUALIFIERS if re.search(rf"\b{q}\b", h)]
     best, best_len = None, 0
     for field, words in _SYN_NORM.items():
         for w in words:
+            if any(q not in w for q in quals):
+                continue
             if len(w) > 2 and (h.startswith(w + " ") or h.endswith(" " + w) or f" {w} " in f" {h} ") and len(w) > best_len:
                 best, best_len = field, len(w)
     return best
@@ -143,11 +151,14 @@ class Table:
 
 
 def _find_header(rows: list[list]) -> int | None:
+    """The row that names the most columns. Reports often start with a few lines of settings
+    ("From Payment Date", "Threshold Amount") that look like headers but are not."""
+    best, best_hits = None, 1
     for i, row in enumerate(rows[:20]):
         hits = {map_header(c) for c in row if c not in (None, "")} - {None}
-        if len(hits) >= 2:
-            return i
-    return None
+        if len(hits) > best_hits:
+            best, best_hits = i, len(hits)
+    return best
 
 
 def _table_from_rows(name, rows, page=None, offset=0) -> Table | None:
@@ -159,7 +170,27 @@ def _table_from_rows(name, rows, page=None, offset=0) -> Table | None:
     for j, r in enumerate(rows[hi + 1:], start=hi + 2 + offset):
         if any(str(c).strip() for c in r):
             body.append((j, r))
-    return Table(name, hi + 1 + offset, rows[hi], body, page)
+    t = Table(name, hi + 1 + offset, rows[hi], body, page)
+    t.preamble = rows[:hi]
+    return t
+
+
+def _redactions(t: Table) -> int:
+    return sum(1 for _, row in t.rows for c in row if isinstance(c, str) and c.strip().lower() == "redacted")
+
+
+def _prefer_redacted(tables: list[Table]) -> list[Table]:
+    """Workbooks are often published with a working sheet and a redacted copy of it (same columns,
+    same number of rows, private names replaced by "Redacted"). Keep only the redacted copy, so
+    names that the publisher withheld are never read, stored or shown."""
+    keep = []
+    for t in tables:
+        twins = [o for o in tables if o is not t and [str(h) for h in o.headers] == [str(h) for h in t.headers]
+                 and len(o.rows) == len(t.rows)]
+        if twins and any(_redactions(o) > _redactions(t) for o in twins):
+            continue
+        keep.append(t)
+    return keep
 
 
 def read_tables(filename: str, data: bytes) -> tuple[list[Table], str]:
@@ -180,7 +211,9 @@ def read_tables(filename: str, data: bytes) -> tuple[list[Table], str]:
             t = _table_from_rows(ws.title, rows)
             if t and t.rows:
                 tables.append(t)
-        return tables, ""
+        # Lookup sheets (a list of supplier names, say) carry no money and are not records.
+        money = {"amount", "debit", "credit", "net", "gross", "vat"}
+        return [t for t in _prefer_redacted(tables) if money & set(t.fields)], ""
     if ext == "pdf":
         import pdfplumber
         tables, texts = [], []
@@ -281,12 +314,27 @@ def _clean(v) -> str:
     return re.sub(r"\s+", " ", str(v or "")).strip()
 
 
+_UK_BODY = re.compile(r"\b(london borough|borough council|county council|city council|district council|nhs|£|gbp)\b", re.I)
+
+
+def _preamble_currency(table: Table) -> str | None:
+    """The lines above the column headings of a report often say whose report it is
+    ("Business Unit: London Borough of Croydon"). Used only when the columns name no currency."""
+    text = " ".join(str(c) for row in getattr(table, "preamble", []) for c in row if c not in (None, ""))
+    if not text:
+        return None
+    cur = detect_currency(text, default="")
+    if cur:
+        return cur
+    return "GBP" if _UK_BODY.search(text) or "£" in text else None
+
+
 def normalise(table: Table, kind: str, doc_id: str, default_currency="AED", org_trn: str | None = None) -> list[dict]:
     out = []
     # A currency named in the column headings ("Amount (£)", "Value GBP") applies to the whole table.
     heads = " ".join(str(h) for h in table.headers)
     sym = next((c for c, s in (("GBP", "£"), ("EUR", "€"), ("INR", "₹"), ("USD", "$")) if s in heads), None)
-    default_currency = sym or detect_currency(heads, default=default_currency)
+    default_currency = sym or detect_currency(heads, default=_preamble_currency(table) or default_currency)
     for rowno, row in table.rows:
         g = lambda f: _cell(table, row, f)  # noqa: E731
         flags = []

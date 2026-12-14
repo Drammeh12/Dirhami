@@ -1215,7 +1215,7 @@
  "trace.handoff.plan": "وُزّع العمل على: {agents}",
  "trace.handoff.review": "أُرسلت {n} نتيجة محتملة إلى وكيل التحقق",
  "trace.handoff.question": "سُئل وكيل الفروقات هل دفعة {amount} إلى {party} دفعة منتظمة",
- "trace.handoff.rejected": "رُفض {n} بندًا مع تسجيل السبب",
+ "trace.handoff.rejected": "رُفض {n} بندًا مع تسجيل السبب: {reasons}",
  "trace.check_payments": "فُحصت {rows} دفعة؛ ووُجد {n} تكرار محتمل ({same_invoice} بنفس رقم الفاتورة)",
  "trace.check_recurrence": "{party}: دُفع هذا المبلغ {n} مرات في السجل؛ منتظمة: {regular}",
  "trace.verify_findings": "تأكّدت {kept} نتيجة من الصفوف الأصلية، ورُفضت {rejected}",
@@ -1232,5 +1232,13 @@
  "verdict.possible_issue": "مشكلة محتملة",
  "verdict.needs_human_review": "يحتاج إلى مراجعة بشرية",
  "fd.verified": "تحقق منها وكيل التحقق مقابل الصفوف الأصلية.",
- "role.payment": "دفعة"
+ "role.payment": "دفعة",
+ "trace.handoff.more_questions": "سُئل وكيل الفروقات عن {n} دفعة أخرى بالطريقة نفسها",
+ "why.different_invoice_numbers": "لكل منها رقم فاتورة مختلف",
+ "why.regular_payment": "دفعات منتظمة (نمط شهري أو فواتير لأشهر مختلفة)",
+ "why.different_amounts": "الرقم نفسه لكن بمبالغ مختلفة",
+ "why.split_across_lines": "فاتورة واحدة موزعة على عدة بنود",
+ "why.refunded": "تم استردادها",
+ "why.evidence_missing": "لم يتم العثور على الصفوف",
+ "why.amount_does_not_match_source": "المبلغ يختلف عن الصف الأصلي"
 }

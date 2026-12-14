@@ -84,7 +84,10 @@ def detect_currency(*texts: str, default: str = "AED") -> str:
             return code
     for code, words in CURRENCY_WORDS.items():
         for w in words:
-            if len(w) > 2 and w in blob:
+            if len(w) < 3:
+                continue
+            # Words in Latin letters must stand alone ("aed" is not in "paediatric"); symbols and Arabic need not.
+            if (re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", blob) if re.match(r"[a-z]", w) else w in blob):
                 return code
     return default
 
