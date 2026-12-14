@@ -109,6 +109,12 @@ def _core(invoice_no) -> str:
     return run if len(run) >= 5 else ""
 
 
+def _extra_numbers(invoice_no, core: str) -> set[str]:
+    """Parts of an invoice number, other than its main number, that carry digits of their own."""
+    rest = re.sub(r"0*" + re.escape(core), " ", str(invoice_no or ""), count=1) if core else str(invoice_no or "")
+    return {t for t in re.split(r"[\s/|,;]+", rest) if re.search(r"\d", t)}
+
+
 def _is_date(digits: str) -> bool:
     """"12102026" or "061026" in an invoice number is a date, which many unrelated bills share."""
     def ok(y, m, d):
@@ -221,9 +227,16 @@ def verify(records: list[dict], cand: dict, reg: Register | None = None) -> dict
             return {"verdict": "ask", "question": "is_it_recurring"}
         if cand["recurrence"]["regular"]:
             return {"verdict": "rejected", "reason": "regular_payment"}
-        if len(amts) == 1:
-            return {"verdict": "likely_duplicate", "reason": "same_invoice_typed_differently"}
-        return {"verdict": "rejected", "reason": "different_amounts"}
+        if len(amts) > 1:
+            return {"verdict": "rejected", "reason": "different_amounts"}
+        # "288404 / 1060_AMA" and "288404 / INV31479JM1": a shared case number, each with its own
+        # invoice number, so two bills. "VIVC0011640" and "VIVC0011640A": nothing else tells them apart.
+        extra = [_extra_numbers(n, _core(n)) for n in cand["invoice_numbers"]]
+        if len(extra) >= 2 and all(extra) and len({frozenset(e) for e in extra}) == len(extra):
+            return {"verdict": "rejected", "reason": "different_invoice_numbers"}
+        if any(extra):
+            return {"verdict": "needs_human_review", "reason": "shared_case_number"}
+        return {"verdict": "likely_duplicate", "reason": "same_invoice_typed_differently"}
     if cand["rule"] == "same_invoice":
         if len(amts) > 1:
             # Different amounts on one invoice number: usually one invoice split across budgets or part payments.

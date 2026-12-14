@@ -29,6 +29,9 @@ ROWS = [
     # a date inside the invoice number is not a shared bill number
     ["15-Oct-2026", "Test Nursery Ltd", "Commercial", "C4", "EARLY YEARS", "Funding", 6022.62, 9030, 1, "12102026_AB1 SCH", "14-Oct-2026"],
     ["15-Oct-2026", "Test Nursery Ltd", "Commercial", "C4", "EARLY YEARS", "Funding", 4831.59, 9031, 1, "12102026_AB2 SCH", "14-Oct-2026"],
+    # one case number, each payment with its own invoice number: two bills
+    ["29-Oct-2026", "Test Chambers", "Commercial", "C6", "LEGAL SERVICES", "Counsel fees", 735, 9070, 1, "288404 / INV31479JM1", "20-Oct-2026"],
+    ["30-Oct-2026", "Test Chambers", "Commercial", "C6", "LEGAL SERVICES", "Counsel fees", 735, 9071, 1, "288404 / 1060_AMA", "20-Oct-2026"],
     # a private person: the publisher withholds the name
     ["09-Oct-2026", "A Private Person", "Non Commercial Supplier", "C5", "CHILDREN", "Allowance", 700, 9040, 1, "P-1", "08-Oct-2026"],
 ]
@@ -92,6 +95,7 @@ class RegisterFormats(unittest.TestCase):
         why = {(x["party"], x["reason"]) for x in run["rejected"]}
         self.assertIn(("Test Lettings Ltd", "regular_payment"), why)
         self.assertIn(("Test Care Ltd", "different_invoice_numbers"), why)
+        self.assertIn(("Test Chambers", "different_invoice_numbers"), why)
         self.assertFalse(any(x["party"] == "Test Nursery Ltd" for x in run["rejected"]))  # never proposed
         self.assertFalse(any(x.get("party") == "Redacted" for x in run["rejected"]))
 
