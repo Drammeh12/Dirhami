@@ -16,11 +16,30 @@ Built for the Create AI Agents Championship (Grand Finale, Dubai, 6 May 2027).
 | Reporting and letters | Audit summary (PDF), workpapers (Excel), and evidence-based claim, refund, enquiry and VAT letters (PDF, Word) in English and Arabic, with a maker-checker approval. Nothing is ever sent automatically. |
 | Team | An admin invites people by a one-time link (shared by WhatsApp or email) as Administrator, Auditor, Reviewer or Viewer. Roles can be changed or removed at any time, and every change is in the audit trail. A letter must be approved by someone other than its drafter. |
 
-## How the agent works
+## How the agents work
 
-Nothing runs on its own. After uploading records, the person chooses what Dirhami does: **Reconcile**, **Audit**, **Check VAT**, **Analyse**, or **Do everything**. Each task runs only the tools it needs, and later tasks reuse what earlier ones found. Questions can be asked at any time in Ask Dirhami ("What are the discrepancies in the reconciliation?", "Which customers still owe us money?"); if the answer needs a task that has not run yet, the agent says so and offers the button.
+![Dirhami architecture](docs/architecture/dirhami-architecture.png)
 
-Each task is a loop the agent runs and logs step by step: it first **plans** (which checks the uploaded documents make possible, and what is missing), then runs its tools (read, normalise, reconcile, check VAT, analyse, find issues, validate, sample), and finally **decides next steps** from what it found: which documents to ask for, which high-risk findings to review first, which letters to draft and which VAT lines need a decision. Nothing it proposes happens without a person, and nothing is ever sent. For questions, it picks the tools a question needs; with a language model connected, the model chooses the tools itself in a tool-use loop, under the figure guard below.
+Dirhami is a team of specialised agents sharing one case file (`dirhami/agents.py`):
+
+| Agent | Job | Tools it uses |
+|---|---|---|
+| Orchestrator | Reads the request and the documents, decides which agents are needed (only those), passes work between them, combines the result | planning |
+| Document | Reads each file, recognises what it is, normalises dates, amounts and currencies, keeps the file, page and row of every record | `ingest.py` |
+| Reconciliation | Bank vs ledger, invoices vs payments, card payouts vs deposits | `recon.py` |
+| VAT | UAE VAT treatment and the draft VAT201 | `vat.py` |
+| Analysis | Cash flow, receivables, forecast | `analysis.py` |
+| Discrepancy | Investigates what does not add up, including payments made twice; answers the Verifier's questions | `findings.py`, `payments.py` |
+| Verifier | Independent. Re-reads the original rows for every finding, confirms, downgrades or rejects, records why, and asks the Discrepancy agent when unsure | `payments.verify`, `agent.validate` |
+| Report | Risk-based audit sample, summary and proposed next steps | `findings.sample`, `agent.decide_next` |
+
+**An example of the agents working together** (a supplier payments register): the Discrepancy agent proposes payments that may have been made twice. The Verifier re-reads each pair from the original rows. When the same amount went to the same supplier twice without a shared invoice number, the Verifier asks the Discrepancy agent whether the supplier is paid that amount regularly; the Discrepancy agent checks the whole register and answers, and the Verifier then rejects the pair (monthly rent) or keeps it as a possible issue. A repeat that was later refunded, or one invoice split across two budget lines, is rejected with the reason recorded. Each finding ends as **likely duplicate**, **possible issue** or **needs human review**, never "fraud", with the rows that prove it.
+
+Every step and hand-off is shown to the user as the trace. Nothing runs on its own: the person chooses **Reconcile**, **Audit**, **Check VAT**, **Analyse** or **Do everything**, and nothing the agents propose happens without a person. Questions can be asked at any time in Ask Dirhami; with a language model connected, the model chooses the tools itself in a tool-use loop, under the figure guard below.
+
+## Data used in the demonstration
+
+The demonstration runs on a **real published payments register**: UK councils publish every supplier payment over £500 under the Open Government Licence. It is used as published, with its source named; Dirhami does not change it or present it as anything else. The small register in `tests/test_agents.py` is a test fixture written for the tests and is labelled as such. The older sample company (Rimal Trading LLC) is fictional and is kept only for the product tour.
 
 ## The rule that matters
 
@@ -56,7 +75,7 @@ The website's "Watch the demo" button asks for English or Arabic, then plays `we
 ## Tests
 
 ```bash
-python -m unittest tests.test_e2e -v
+python -m unittest tests.test_e2e tests.test_agents -v
 ```
 
 Covers the full journey over HTTP (sample company, analysis, agent in English and Arabic, letters, exports), isolation between organisations, team invites and roles, maker-checker, role limits, file validation, account lockout, the figure guard and VAT recoverability.
@@ -71,7 +90,9 @@ dirhami/vat.py        UAE VAT engine and draft VAT201 (rules in rules/uae_vat.js
 dirhami/findings.py   evidence-linked findings, risk scores, audit sampling
 dirhami/analysis.py   cash flow, ageing, forecast, indicators
 dirhami/letters.py    evidence-based letters in EN/AR/FR
-dirhami/agent.py      the agent: tools, trace, validation, questions, figure guard
+dirhami/agents.py     the agent team: orchestrator, specialised agents, verifier
+dirhami/payments.py   payments made twice: candidates, verification, recurrence
+dirhami/agent.py      tools, trace, validation, questions, figure guard
 dirhami/llm.py        optional language model (Anthropic or OpenAI-compatible)
 dirhami/reports.py    Excel, Word and PDF exports
 dirhami/store.py      SQLite, AES-256-GCM encryption at rest, chained audit trail

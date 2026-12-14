@@ -18,21 +18,21 @@ from .money import ZERO, detect_currency, parse_amount, q
 # ---------------------------------------------------------------- headers
 # Canonical field -> words that announce it in English, Arabic and French.
 SYN = {
-    "date": ["date", "txn date", "transaction date", "value date", "posting date", "invoice date", "doc date",
+    "date": ["date", "txn date", "transaction date", "payment date", "date paid", "paid date", "payment run date", "value date", "posting date", "invoice date", "doc date",
              "التاريخ", "تاريخ", "تاريخ المعاملة", "تاريخ الفاتورة", "date d'opération", "date de valeur", "date facture"],
     "description": ["description", "narrative", "details", "particulars", "memo", "narration", "transaction details",
                     "البيان", "الوصف", "التفاصيل", "libellé", "libelle", "désignation"],
     "reference": ["reference", "ref", "ref no", "reference no", "cheque no", "voucher", "voucher no", "document no", "doc no",
-                  "transaction id", "payment ref", "المرجع", "رقم المرجع", "référence", "reference paiement"],
+                  "transaction id", "payment ref", "transaction number", "transaction no", "transaction ref", "payment number", "payment id", "payment reference", "المرجع", "رقم المرجع", "référence", "reference paiement"],
     "debit": ["debit", "debits", "withdrawal", "withdrawals", "money out", "paid out", "dr", "مدين", "سحب", "سحوبات", "débit"],
     "credit": ["credit", "credits", "deposit", "deposits", "money in", "paid in", "cr", "دائن", "إيداع", "ايداع", "إيداعات", "crédit"],
     "balance": ["balance", "running balance", "closing balance", "الرصيد", "solde"],
-    "amount": ["amount", "value", "transaction amount", "المبلغ", "القيمة", "montant"],
+    "amount": ["amount", "value", "transaction amount", "amount paid", "amount £", "amount gbp", "value £", "total value", "line amount", "المبلغ", "القيمة", "montant"],
     "account": ["account", "gl account", "ledger account", "account name", "account code", "الحساب", "اسم الحساب", "compte"],
     "invoice_no": ["invoice no", "invoice number", "invoice #", "inv no", "invoice", "bill no", "رقم الفاتورة",
                    "n° facture", "numéro de facture", "no facture", "facture"],
     "customer": ["customer", "client", "customer name", "buyer", "العميل", "اسم العميل", "client"],
-    "supplier": ["supplier", "vendor", "supplier name", "seller", "payee", "المورد", "اسم المورد", "fournisseur"],
+    "supplier": ["supplier", "vendor", "supplier name", "seller", "payee", "vendor name", "payee name", "creditor", "creditor name", "beneficiary", "beneficiary name", "merchant", "merchant name", "المورد", "اسم المورد", "fournisseur"],
     "counterparty": ["counterparty", "party", "name", "الطرف", "tiers"],
     "trn": ["trn", "tax registration number", "supplier trn", "customer trn", "vat number", "رقم التسجيل الضريبي",
             "numéro d'enregistrement fiscal", "trn fournisseur"],
@@ -44,7 +44,7 @@ SYN = {
     "vat_rate": ["vat rate", "vat %", "tax rate", "rate %", "نسبة الضريبة", "taux tva", "taux de tva"],
     "currency": ["currency", "ccy", "cur", "العملة", "devise"],
     "emirate": ["emirate", "place of supply", "الإمارة", "مكان التوريد", "émirat"],
-    "category": ["category", "expense type", "expense category", "nature", "الفئة", "نوع المصروف", "catégorie"],
+    "category": ["category", "expense type", "expense category", "nature", "expense area", "expenditure category", "service area", "department", "directorate", "cost centre", "cost center", "service expense", "purpose", "الفئة", "نوع المصروف", "catégorie"],
     "treatment": ["vat treatment", "tax code", "vat code", "المعاملة الضريبية", "traitement tva", "code tva"],
     "fees": ["fee", "fees", "commission", "processing fee", "الرسوم", "العمولة", "frais", "commission"],
     "payout": ["payout", "payout id", "settlement", "settlement id", "batch", "batch id", "رقم التسوية", "versement"],
@@ -216,7 +216,7 @@ def _statement_from_text(text: str) -> Table | None:
 
 
 # ---------------------------------------------------------------- classification
-KINDS = ("bank", "ledger", "sales_invoices", "purchase_invoices", "provider", "fx", "tax_invoice")
+KINDS = ("bank", "ledger", "sales_invoices", "purchase_invoices", "provider", "fx", "tax_invoice", "payments")
 
 
 def classify(table: Table, filename: str) -> tuple[str, float, list[str]]:
@@ -236,6 +236,9 @@ def classify(table: Table, filename: str) -> tuple[str, float, list[str]]:
         scores["sales_invoices"] += 2; why.append("customer column")
     if "supplier" in f:
         scores["purchase_invoices"] += 2; why.append("supplier column")
+    # A payments register: who was paid, how much and when, with no VAT split (supplier payments, "spend over £500").
+    if "supplier" in f and ({"amount", "net", "gross"} & f) and "vat" not in f and "balance" not in f:
+        scores["payments"] += 3; why.append("supplier payments without a VAT split")
     if "fees" in f and ({"payout", "gross", "net", "amount"} & f):
         scores["provider"] += 3; why.append("fees with settlement amounts")
     if "payout" in f:
@@ -250,7 +253,9 @@ def classify(table: Table, filename: str) -> tuple[str, float, list[str]]:
                             ("مشتريات", "purchase_invoices", 2), ("achats", "purchase_invoices", 2),
                             ("payout", "provider", 2), ("settlement", "provider", 2), ("stripe", "provider", 2), ("paystack", "provider", 2),
                             ("flutterwave", "provider", 2), ("network international", "provider", 2), ("acquirer", "provider", 2),
-                            ("fx", "fx", 1), ("exchange", "fx", 2), ("rates", "fx", 1)]:
+                            ("fx", "fx", 1), ("exchange", "fx", 2), ("rates", "fx", 1),
+                            ("payments", "payments", 2), ("spend", "payments", 2), ("spending", "payments", 2), ("expenditure", "payments", 2),
+                            ("over 500", "payments", 2), ("transparency", "payments", 1), ("supplier payments", "payments", 2)]:
         if re.search(rf"(^|\s){re.escape(word)}(\s|$)", name) or (not word.isascii() and word in name):
             scores[kind] += pts
     kind = max(scores, key=lambda k: scores[k])
@@ -278,6 +283,10 @@ def _clean(v) -> str:
 
 def normalise(table: Table, kind: str, doc_id: str, default_currency="AED", org_trn: str | None = None) -> list[dict]:
     out = []
+    # A currency named in the column headings ("Amount (£)", "Value GBP") applies to the whole table.
+    heads = " ".join(str(h) for h in table.headers)
+    sym = next((c for c, s in (("GBP", "£"), ("EUR", "€"), ("INR", "₹"), ("USD", "$")) if s in heads), None)
+    default_currency = sym or detect_currency(heads, default=default_currency)
     for rowno, row in table.rows:
         g = lambda f: _cell(table, row, f)  # noqa: E731
         flags = []
@@ -334,6 +343,16 @@ def normalise(table: Table, kind: str, doc_id: str, default_currency="AED", org_
                 rec["flags"].append("missing_invoice_no")
             if not rec["reference"]:
                 rec["reference"] = rec["invoice_no"]
+        elif kind == "payments":
+            amount = parse_amount(g("amount"))
+            if amount is None:
+                amount = parse_amount(g("net")) if g("net") is not None else parse_amount(g("gross"))
+            rec.update({"amount": _s(amount), "counterparty": _clean(g("supplier")) or _clean(g("counterparty")),
+                        "invoice_no": _clean(g("invoice_no")), "category": _clean(g("category"))})
+            if not rec["description"]:
+                rec["description"] = rec["category"] or rec["counterparty"]
+            if amount is None:
+                rec["flags"].append("missing_amount")
         elif kind == "provider":
             gross, fees, net = parse_amount(g("gross") or g("amount")), parse_amount(g("fees")), parse_amount(g("net"))
             if net is None and gross is not None:

@@ -8,21 +8,22 @@ from .letters import fdate, flist
 from .money import fmt
 
 
-def money(v, lang):
-    return fmt(Decimal(str(v)), "AED", lang) if v not in (None, "") else "—"
+def money(v, lang, cur="AED"):
+    return fmt(Decimal(str(v)), cur or "AED", lang) if v not in (None, "") else "—"
 
 
 def params(f: dict, lang: str) -> dict:
     x = f.get("facts", {})
+    cur = x.get("currency") or "AED"
     p = {k: v for k, v in x.items() if isinstance(v, (str, int)) and v is not None}
     for k in ("expected", "received", "difference", "invoice_amount", "paid", "net", "gross", "fees", "amount", "bank_amount", "ledger_amount",
               "vat_due", "vat_stated", "stated", "expected_vat"):
         if x.get(k) not in (None, ""):
-            p[k] = money(x[k], lang)
+            p[k] = money(x[k], lang, cur)
     for k in ("invoice_date", "due_date", "payout_date", "date", "bank_date", "ledger_date", "period_end"):
         if x.get(k):
             p[k] = fdate(x[k], lang)
-    p["amount_aed"] = money(f.get("amount_aed"), lang)
+    p["amount_aed"] = money(f.get("amount_aed"), lang, cur)
     p["party"] = x.get("party") or f.get("counterparty") or "—"
     p["payment_refs"] = flist(x.get("payment_refs") or [], lang) or "—"
     p["payment_dates"] = flist(x.get("payment_dates") or [], lang, lambda d: fdate(d, lang)) or "—"

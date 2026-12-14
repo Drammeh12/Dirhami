@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dirhami: multi-agent architecture</title>
+<style>
+@font-face { font-family: Plex; src: url("../../web/fonts/IBMPlexSans.ttf"); font-weight: 100 700; }
+html, body { margin: 0; background: #f4f6fa; }
+svg { display: block; font-family: Plex, sans-serif; }
+.t { fill: #0a1638; } .m { fill: #5a6687; } .w { fill: #fff; }
+.h1 { font-size: 40px; font-weight: 700; } .h2 { font-size: 22px; font-weight: 700; } .b { font-size: 17px; } .s { font-size: 15px; }
+.box { fill: #fff; stroke: #cbd3e4; stroke-width: 2; }
+.agent { fill: #fff; stroke: #2457f5; stroke-width: 2.5; }
+.ver { fill: #e2f6f2; stroke: #087a6b; stroke-width: 3; }
+.orc { fill: #0b2266; }
+.arrow { stroke: #2e3a60; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+.back { stroke: #087a6b; stroke-width: 2.5; fill: none; stroke-dasharray: 7 6; marker-end: url(#g); }
+.thin { stroke: #8a94ad; stroke-width: 1.6; fill: none; stroke-dasharray: 3 5; }
+.num { fill: #2457f5; } .numt { fill: #fff; font-size: 16px; font-weight: 700; }
+</style></head>
+<body>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2e3a60"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#087a6b"/></marker>
+  </defs>
+
+  <text x="80" y="92" class="t h1">Dirhami: how the agents work together</text>
+  <text x="80" y="132" class="m b">A team of specialised AI agents for financial discrepancies. Every figure is computed by code; the agents decide what to run, check each other and explain.</text>
+
+  <!-- 1. The person and their files -->
+  <rect x="80" y="200" width="300" height="250" rx="14" class="box"/>
+  <text x="104" y="240" class="t h2">Finance team</text>
+  <text x="104" y="272" class="m b">Auditor, accountant</text>
+  <text x="104" y="296" class="m b">or finance manager</text>
+  <text x="104" y="344" class="t b" font-weight="700">Uploads</text>
+  <text x="104" y="372" class="m s">Bank statements, ledgers,</text>
+  <text x="104" y="394" class="m s">invoices, payment registers</text>
+  <text x="104" y="416" class="m s">(PDF, Excel, CSV; English, Arabic)</text>
+
+  <!-- Orchestrator -->
+  <rect x="560" y="200" width="800" height="110" rx="14" class="orc"/>
+  <text x="590" y="244" class="w h2">Orchestrator</text>
+  <text x="590" y="276" class="w b" opacity=".85">Reads the request and the documents, decides which agents are needed (only those),</text>
+  <text x="590" y="298" class="w b" opacity=".85">passes work between them and combines the result.</text>
+
+  <path d="M380 260 L552 255" class="arrow"/>
+  <circle cx="466" cy="236" r="16" class="num"/><text x="466" y="242" text-anchor="middle" class="numt">1</text>
+
+  <!-- Specialised agents -->
+  <g>
+    <rect x="560" y="400" width="190" height="150" rx="12" class="agent"/>
+    <text x="578" y="436" class="t h2">Document</text>
+    <text x="578" y="466" class="m s">Reads each file, maps</text><text x="578" y="488" class="m s">columns, keeps file,</text><text x="578" y="510" class="m s">page and row</text>
+
+    <rect x="770" y="400" width="190" height="150" rx="12" class="agent"/>
+    <text x="788" y="436" class="t h2">Reconciliation</text>
+    <text x="788" y="466" class="m s">Bank vs ledger,</text><text x="788" y="488" class="m s">invoices vs payments,</text><text x="788" y="510" class="m s">payouts vs deposits</text>
+
+    <rect x="980" y="400" width="190" height="150" rx="12" class="agent"/>
+    <text x="998" y="436" class="t h2">Discrepancy</text>
+    <text x="998" y="466" class="m s">Payments made twice,</text><text x="998" y="488" class="m s">missing or wrong</text><text x="998" y="510" class="m s">amounts</text>
+
+    <rect x="1190" y="400" width="170" height="70" rx="12" class="agent"/>
+    <text x="1206" y="432" class="t h2">VAT</text>
+    <text x="1206" y="456" class="m s">UAE VAT, VAT201</text>
+    <rect x="1190" y="480" width="170" height="70" rx="12" class="agent"/>
+    <text x="1206" y="512" class="t h2">Analysis</text>
+    <text x="1206" y="536" class="m s">Cash flow, forecast</text>
+  </g>
+  <path d="M760 310 L655 392" class="arrow"/>
+  <path d="M960 310 L865 392" class="arrow"/>
+  <path d="M1075 310 L1075 392" class="arrow"/>
+  <path d="M1250 310 L1270 392" class="arrow"/>
+  <circle cx="700" cy="344" r="16" class="num"/><text x="700" y="350" text-anchor="middle" class="numt">2</text>
+
+  <!-- Verifier -->
+  <rect x="980" y="640" width="380" height="170" rx="14" class="ver"/>
+  <text x="1004" y="682" class="t h2">Verifier (independent)</text>
+  <text x="1004" y="714" class="t s">Re-reads the original rows for every finding.</text>
+  <text x="1004" y="738" class="t s">Confirms, downgrades or rejects, and records why.</text>
+  <text x="1004" y="762" class="t s">Asks the Discrepancy agent when unsure</text>
+  <text x="1004" y="786" class="t s">(for example: is this a regular monthly payment?)</text>
+  <path d="M1075 550 L1075 632" class="arrow"/>
+  <circle cx="1048" cy="592" r="16" class="num"/><text x="1048" y="598" text-anchor="middle" class="numt">3</text>
+  <path d="M1170 632 C1190 600, 1190 580, 1150 558" class="back"/>
+  <text x="1196" y="598" fill="#087a6b" class="s" font-weight="700">asks, sends back</text>
+
+  <!-- Report and person -->
+  <rect x="1480" y="640" width="360" height="170" rx="14" class="box"/>
+  <text x="1504" y="682" class="t h2">Report agent</text>
+  <text x="1504" y="714" class="m s">Findings sorted by risk, each one</text>
+  <text x="1504" y="738" class="m s">"likely", "possible" or "needs review",</text>
+  <text x="1504" y="762" class="m s">with the rows that prove it, audit</text>
+  <text x="1504" y="786" class="m s">sample and proposed next steps</text>
+  <path d="M1360 725 L1472 725" class="arrow"/>
+  <circle cx="1416" cy="702" r="16" class="num"/><text x="1416" y="708" text-anchor="middle" class="numt">4</text>
+
+  <rect x="1480" y="200" width="360" height="250" rx="14" class="box"/>
+  <text x="1504" y="240" class="t h2">A person decides</text>
+  <text x="1504" y="272" class="m b">Reviews each finding and its</text>
+  <text x="1504" y="296" class="m b">evidence. Letters are drafts,</text>
+  <text x="1504" y="320" class="m b">approved by a second person</text>
+  <text x="1504" y="344" class="m b">and never sent by Dirhami.</text>
+  <text x="1504" y="392" class="t b" font-weight="700">Nothing is called fraud.</text>
+  <text x="1504" y="418" class="m s">Unusual items go to a human.</text>
+  <path d="M1660 640 L1660 458" class="arrow"/>
+  <circle cx="1690" cy="548" r="16" class="num"/><text x="1690" y="554" text-anchor="middle" class="numt">5</text>
+
+  <!-- Shared foundation -->
+  <rect x="80" y="880" width="1760" height="150" rx="14" fill="#eaf0ff" stroke="#2457f5" stroke-width="2"/>
+  <text x="110" y="922" class="t h2">Shared case file</text>
+  <text x="110" y="952" class="m s">Every record with its file, page and row; findings;</text>
+  <text x="110" y="974" class="m s">every agent's step and hand-off, shown to the user</text>
+  <text x="640" y="922" class="t h2">Tools, not guesses</text>
+  <text x="640" y="952" class="m s">Matching, VAT, duplicate checks and totals are deterministic code.</text>
+  <text x="640" y="974" class="m s">If an AI answer contains a number no tool produced, it is withheld.</text>
+  <text x="1290" y="922" class="t h2">Trust</text>
+  <text x="1290" y="952" class="m s">Encrypted storage, roles, a hash-chained</text>
+  <text x="1290" y="974" class="m s">audit trail, approval by a second person</text>
+  <path d="M655 550 L655 872" class="thin"/><path d="M865 550 L865 872" class="thin"/><path d="M1170 810 L1170 872" class="thin"/>
+  <path d="M230 450 L230 872" class="thin"/>
+</svg>
+</body></html>

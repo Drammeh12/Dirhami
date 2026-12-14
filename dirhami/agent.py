@@ -35,7 +35,7 @@ class Trace:
     def __init__(self):
         self.steps = []
 
-    def step(self, tool, fn, summary=None):
+    def step(self, tool, fn, summary=None, agent=None):
         t0 = time.perf_counter()
         try:
             out = fn()
@@ -45,7 +45,7 @@ class Trace:
             summary = lambda _o, e=e: {"code": "trace.failed", "params": {"error": type(e).__name__}}  # noqa: E731
         ms = int((time.perf_counter() - t0) * 1000)
         s = summary(out) if summary else None
-        self.steps.append({"tool": tool, "status": st, "ms": ms, "summary": s})
+        self.steps.append({"agent": agent, "tool": tool, "status": st, "ms": ms, "summary": s})
         return out
 
 
@@ -118,68 +118,24 @@ def bank_facts(records) -> dict:
 
 
 def analyse_engagement(ctx: dict, task: str = "all", prev: dict | None = None) -> dict:
-    """Run what the person asked for: reconcile, check VAT, audit, analyse, or everything. The agent plans,
-    runs only the tools that task needs, validates what it computed, and proposes next steps."""
-    parts = TASKS.get(task) or TASKS["all"]
-    records, docs, org = ctx["records"], ctx["documents"], ctx.get("org", {})
-    period_end = date.fromisoformat(ctx["period_end"]) if ctx.get("period_end") else None
-    fp = fingerprint(docs)
-    base = dict(prev) if prev and prev.get("fingerprint") == fp else {}
-    if base and "done" not in base:  # runs saved before tasks existed did everything
-        base["done"] = list(SECTIONS)
-    tr = Trace()
-    kinds = {k for x in docs for k in x.get("kinds", [])}
-    tr.step("plan_work", lambda: plan_work(kinds), lambda P: {"code": "trace.plan_work_missing" if P["missing"] else "trace.plan_work",
-            "params": {"n": len(P["possible"]), "missing": P["missing"]}})
-    tr.step("read_documents", lambda: docs, lambda d: {"code": "trace.read_documents",
-            "params": {"n": len(d), "kinds": sorted({k for x in d for k in x.get("kinds", [])})}})
-    tr.step("normalise_records", lambda: records, lambda r: {"code": "trace.normalise_records",
-            "params": {"n": len(r), "currencies": sorted({x.get("currency") or "AED" for x in r}), "flags": sum(len(x.get("flags", [])) for x in r)}})
-    out = {}
-    if "reconcile" in parts:
-        out["recon"] = tr.step("reconcile", lambda: recon.reconcile(records, period_end), lambda R: {"code": "trace.reconcile", "params": {
-            "matched": len(R["bank_vs_ledger"]["matched"]) if R.get("bank_vs_ledger") else 0,
-            "unmatched": (len(R["bank_vs_ledger"]["bank_only"]) + len(R["bank_vs_ledger"]["ledger_only"])) if R.get("bank_vs_ledger") else 0,
-            "invoices": len(R["receivables"]) + len(R["payables"])}}) or {}
-    if "vat" in parts:
-        out["vat"] = tr.step("check_vat", lambda: vat.assess(records, org), lambda V: {"code": "trace.check_vat", "params": {
-            "lines": len(V["lines"]), "issues": sum(1 for x in V["lines"] if x["status"] not in ("ok", "info")),
-            "payable": V["return"]["14"]["vat"]}}) or {"lines": [], "return": {}}
-    R = out.get("recon", base.get("recon")) or {}
-    V = out.get("vat", base.get("vat")) or {}
-    if "analysis" in parts:
-        out["analysis"] = tr.step("analyse_finances", lambda: analysis.analyse(records, R, V), lambda A: {"code": "trace.analyse_finances",
-                                  "params": {"days": A.get("basis", {}).get("days", 0)}}) or {}
-    if "findings" in parts:
-        out["findings"] = tr.step("detect_findings", lambda: F.build(records, R, V, org), lambda fs: {"code": "trace.detect_findings",
-                                  "params": {"n": len(fs), "high": sum(1 for f in fs if f["severity"] == "high")}}) or []
-    A = out.get("analysis", base.get("analysis")) or {}
-    fs = out.get("findings", base.get("findings")) or []
-
-    def _validate():
-        c = validate(records, out.get("recon") or {}, out.get("vat") or {}, out.get("analysis") or {})
-        if "findings" in out:
-            c.append(_check_findings(fs, records))
-        return c
-    new_checks = tr.step("validate_totals", _validate, lambda c: {"code": "trace.validate_totals",
-                         "params": {"passed": sum(1 for x in c if x["ok"]), "total": len(c)}}) or []
-    if "sample" in parts:
-        out["sample"] = tr.step("risk_sample", lambda: F.sample(records, fs, 8), lambda S: {"code": "trace.risk_sample",
-                                "params": {"n": S.get("sample_size", 0), "population": S.get("population", 0), "coverage": S.get("coverage", "0")}}) or {}
-    checks = {c["code"]: c for c in base.get("checks", [])}
-    checks.update({c["code"]: c for c in new_checks})
-    checks = list(checks.values())
-    done = sorted(set(base.get("done", [])) | set(parts), key=SECTIONS.index)
-    actions = tr.step("decide_next", lambda: decide_next(kinds, V, fs, checks, done), lambda a: {"code": "trace.decide_next",
-                      "params": {"n": len(a), "letters": sum(1 for x in a if x["type"] == "draft_letter")}}) or []
-    run = {**base, **out, "at": time.time(), "task": task, "fingerprint": fp, "done": done, "trace": tr.steps, "checks": checks, "actions": actions}
-    for k, empty in (("recon", {}), ("vat", {"lines": [], "return": {}}), ("analysis", {}), ("findings", []), ("sample", {})):
-        run.setdefault(k, empty)
-    run["summary"] = summarise(run, docs, records)
-    return run
+    """Run what the person asked for: reconcile, check VAT, audit, analyse, or everything.
+    The work is done by Dirhami's agent team (see agents.py): the orchestrator plans, the
+    specialised agents run their tools, the verifier checks their work independently and
+    can send it back, and the report agent proposes next steps."""
+    from .agents import run_case
+    return run_case(ctx, task, prev)
 
 
-MONEY_TYPES = {"underpayment", "overdue_receivable", "duplicate_payment", "supplier_overpayment", "missing_payout", "customer_overpayment"}
+MONEY_TYPES = {"likely_duplicate_payment", "possible_duplicate_payment", "underpayment", "overdue_receivable", "duplicate_payment", "supplier_overpayment", "missing_payout", "customer_overpayment"}
+
+
+def _main_currency(records) -> str:
+    """The currency most amounts are in, so totals are labelled honestly (AED for UAE books, GBP for a UK register)."""
+    count: dict = {}
+    for r in records:
+        c = r.get("currency") or "AED"
+        count[c] = count.get(c, 0) + 1
+    return max(count, key=count.get) if count else "AED"
 
 
 def summarise(run, docs, records) -> dict:
@@ -193,7 +149,7 @@ def summarise(run, docs, records) -> dict:
          "vat_payable": V.get("return", {}).get("14", {}).get("vat") if "vat" in done else None,
          "letters_suggested": sum(1 for f in fs if f.get("letter")),
          "checks_passed": all(c["ok"] for c in run["checks"]), "checks": len(run["checks"]),
-         "documents": len(docs), "records": len(records), "model": llm.available(), "done": done,
+         "documents": len(docs), "records": len(records), "currency": _main_currency(records), "model": llm.available(), "done": done,
          "bank_matched": len(bl.get("matched", [])) if bl else None,
          "exceptions": (len(bl.get("mismatched", [])) + len(bl.get("bank_only", [])) + len(bl.get("ledger_only", []))) if bl else None}
     s.update(bank_facts(records))
@@ -209,6 +165,7 @@ CHECKS_NEED = {
     "payables": ({"purchase_invoices", "tax_invoice"}, {"bank", "ledger"}),
     "provider_payouts": ({"provider"}, {"bank"}),
     "vat": ({"sales_invoices", "purchase_invoices", "tax_invoice", "ledger"}, None),
+    "duplicate_payments": ({"payments"}, None),
 }
 CORE_KINDS = ("bank", "ledger", "sales_invoices", "purchase_invoices")
 

@@ -92,7 +92,7 @@
   const bdi = (s) => h("bdi", {}, s ?? "");
   const link = (href, text, cls) => h("a", { href, "data-link": "", class: cls }, text);
 
-  function money(v, cur = "AED") {
+  function money(v, cur = (typeof E !== "undefined" && E && E.run && E.run.summary && E.run.summary.currency) || "AED") {
     if (v === null || v === undefined || v === "") return "—";
     const n = Number(v);
     const neg = n < 0;
@@ -782,11 +782,13 @@
   }
 
   const traceText = (s) => (s.summary ? t(s.summary.code, Object.fromEntries(Object.entries(s.summary.params || {}).map(([k, v]) =>
-    [k, Array.isArray(v) ? v.map((x) => (L["kind." + x] ? t("kind." + x) : x)).join(", ") : v]))) : "");
+    [k, Array.isArray(v) ? v.map((x) => (L["kind." + x] ? t("kind." + x) : x)).join(", ")
+      : k === "agents" ? String(v).split(", ").map((x) => (L["agent." + x] ? t("agent." + x) : x)).join(", ")
+      : k === "to" && L["agent." + v] ? t("agent." + v) : k === "amount" && /^-?\d+(\.\d+)?$/.test(String(v)) ? money(v) : v]))) : "");
   function traceList(steps, live) {
     return h("ol", { class: "trace" + (live ? " live" : "") }, steps.map((s, i) => h("li", { style: live ? `animation-delay:${i * 110}ms` : null },
       h("span", { class: "st " + s.status, "aria-hidden": "true" }, s.status === "done" ? "✓" : "!"),
-      h("div", {}, h("b", {}, t("tool." + s.tool)), h("span", { class: "muted small" }, traceText(s))),
+      h("div", {}, s.agent ? h("span", { class: "agent-tag" }, t("agent." + s.agent)) : null, h("b", {}, t("tool." + s.tool)), h("span", { class: "muted small" }, traceText(s))),
       h("span", { class: "ms" }, `${s.ms} ms`))));
   }
   function findingTitle(f) { return f.text ? f.text.title : f.type; }
@@ -1195,7 +1197,8 @@
       h("p", {}, t("fd.recommend", { amount: money(f.amount_aed), letter: t("letter." + f.letter), party: f.counterparty || t("agent.the_provider") })),
       h("div", { class: "row" }, prep, h("span", { class: "small muted" }, t("fd.in_lang")), langSel)) : null;
     return h("div", { class: "fdetail" },
-      h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "sev " + f.severity }, t("sev." + f.severity)), h("span", { class: "small muted" }, t("fd.risk", { n: f.risk }))),
+      h("div", { class: "row", style: "justify-content:space-between" }, h("span", {}, h("span", { class: "sev " + f.severity }, t("sev." + f.severity)), f.verdict ? [" ", h("span", { class: "badge teal" }, t("verdict." + f.verdict))] : null), h("span", { class: "small muted" }, t("fd.risk", { n: f.risk }))),
+      f.verified_by ? h("p", { class: "small muted" }, t("fd.verified")) : null,
       h("h2", { style: "margin-top:10px" }, bdi(f.text.title)),
       Number(f.amount_aed) ? h("div", { class: "bigamt" }, bdi(money(f.amount_aed))) : null,
       h("h3", {}, t("fd.why")), h("p", {}, f.text.why),
