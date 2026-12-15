@@ -49,10 +49,15 @@ jobs:
       - name: Build the image
         run: docker build -t "${{ steps.img.outputs.image }}:${{ steps.img.outputs.tag }}" -t "${{ steps.img.outputs.image }}:latest" .
 
-      - name: Push the image
+      # A light copy without Chromium for small servers: use the "light" tag in Bash Cloud.
+      - name: Build the light image
+        run: docker build --build-arg PDF=0 -t "${{ steps.img.outputs.image }}:light" .
+
+      - name: Push the images
         run: |
           docker push "${{ steps.img.outputs.image }}:${{ steps.img.outputs.tag }}"
           docker push "${{ steps.img.outputs.image }}:latest"
+          docker push "${{ steps.img.outputs.image }}:light"
 
       # Optional: deploys automatically when the two secrets are set; otherwise skipped
       # quietly (press Deploy in the Bash Cloud dashboard instead).

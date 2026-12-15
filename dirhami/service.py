@@ -366,7 +366,9 @@ def upload(sess, eid, filename: str, data: bytes) -> dict:
     except Exception as ex:  # noqa: BLE001 - a broken file is reported, never trusted
         raise ValueError("file_unreadable") from ex
     meta = {"filename": filename, "size": len(data), "kinds": result["kinds"], "parts": result["parts"], "records": len(result["records"]),
-            "uploaded_by": sess["user"]["name"], "sha256": sha}
+            "uploaded_by": sess["user"]["name"], "sha256": sha,
+            # A payment run that has not been paid yet is checked against everything paid before.
+            "to_pay": "payments" in result["kinds"] and bool(TO_PAY_NAME.search(filename))}
     org = sess["org"]["id"]
     seq0 = (store.q1("SELECT COALESCE(MAX(seq),0) m FROM records WHERE org_id=? AND engagement_id=?", org, eid)["m"])
     with store.tx() as c:
@@ -379,6 +381,27 @@ def upload(sess, eid, filename: str, data: bytes) -> dict:
             c.execute("INSERT INTO records(id, org_id, engagement_id, doc_id, data, seq) VALUES(?,?,?,?,?,?)",
                       (f"{eid}:{rid}", org, eid, did, store.seal(rec, f"rec:{org}:{eid}:{rid}"), seq0 + i))
     store.audit(org, sess["user"]["id"], "document_uploaded", f"{eid}/{did}", {"file": filename, "sha256": sha, "records": len(result["records"]), "kinds": result["kinds"]})
+    return {"id": did, **meta}
+
+
+TO_PAY_NAME = re.compile(r"(payment[ _-]?run|to[ _-]?pay|unpaid|proposed|pending|batch|approval)", re.I)
+
+
+def set_to_pay(sess, eid, did, to_pay: bool) -> dict:
+    """Mark a payments file as "not paid yet", so the next check looks at it before the money leaves."""
+    need(sess, "upload")
+    _eng(sess, eid)
+    org = sess["org"]["id"]
+    r = store.q1("SELECT meta FROM documents WHERE org_id=? AND engagement_id=? AND id=?", org, eid, did)
+    if not r:
+        raise NotFound("document")
+    meta = store.unseal(r["meta"], f"docmeta:{org}:{did}")
+    if "payments" not in meta.get("kinds", []):
+        raise ValueError("not_payments")
+    meta["to_pay"] = bool(to_pay)
+    with store.tx() as c:
+        c.execute("UPDATE documents SET meta=? WHERE org_id=? AND engagement_id=? AND id=?", (store.seal(meta, f"docmeta:{org}:{did}"), org, eid, did))
+    store.audit(org, sess["user"]["id"], "document_marked_to_pay" if to_pay else "document_marked_paid", f"{eid}/{did}", {"file": meta["filename"]})
     return {"id": did, **meta}
 
 
@@ -409,9 +432,13 @@ def records(sess, eid) -> list[dict]:
     _eng(sess, eid)
     org = sess["org"]["id"]
     out = []
-    for r in store.q("SELECT id, data FROM records WHERE org_id=? AND engagement_id=? ORDER BY seq", org, eid):
+    to_pay = {d["id"] for d in documents(sess, eid) if d.get("to_pay")}
+    for r in store.q("SELECT id, doc_id, data FROM records WHERE org_id=? AND engagement_id=? ORDER BY seq", org, eid):
         rid = r["id"].split(":", 1)[1]
-        out.append(store.unseal(r["data"], f"rec:{org}:{eid}:{rid}"))
+        rec = store.unseal(r["data"], f"rec:{org}:{eid}:{rid}")
+        if r["doc_id"] in to_pay:
+            rec["to_pay"] = True
+        out.append(rec)
     return out
 
 

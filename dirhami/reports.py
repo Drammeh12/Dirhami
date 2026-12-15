@@ -276,6 +276,9 @@ def _report_html(ctx: dict, run: dict, lang: str, font_base="/fonts", logo="/img
 def pdf_from_html(doc: str) -> bytes | None:
     """Render with headless Chromium when it is installed (correct Arabic shaping).
     Returns None when no browser is available; the app then offers the print view."""
+    exe = os.environ.get("DIRHAMI_CHROMIUM") or ""
+    if os.environ.get("DIRHAMI_PDF", "").lower() in ("0", "off", "no") or (exe and not os.path.exists(exe)):
+        return None
     try:
         from playwright.sync_api import sync_playwright
     except Exception:  # noqa: BLE001

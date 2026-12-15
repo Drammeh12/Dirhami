@@ -102,3 +102,20 @@ class RegisterFormats(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BeforePaying(unittest.TestCase):
+    """A payment run marked "not paid yet" is checked against what was paid before."""
+
+    def test_flags_the_run_payment_and_nothing_already_settled(self):
+        _, recs = load()
+        history = [r for r in recs if not (r["counterparty"] == "Test Builders Ltd" and r["date"] == "2026-10-20")]
+        run = [dict(r, to_pay=True) for r in recs if r["counterparty"] == "Test Builders Ltd" and r["date"] == "2026-10-20"]
+        ctx = {"records": history + run, "documents": [{"id": "d1", "kinds": ["payments"]}], "org": {}, "period_end": "2026-10-31"}
+        out = agent.analyse_engagement(ctx, "pay")
+        found = [f for f in out["findings"] if f.get("verdict")]
+        self.assertEqual([(f["type"], f["facts"]["party"], f["facts"]["amount"], f["facts"]["paid_dates"]) for f in found],
+                         [("hold_payment_already_paid", "Test Builders Ltd", "1500.00", ["2026-10-01"])])
+        self.assertEqual(found[0]["next_step"] if "next_step" in found[0] else found[0].get("step"), "hold_payment")
+        # Payments already made are not raised again: only the run is checked.
+        self.assertFalse(any(x["party"] == "Test Lettings Ltd" for x in out["rejected"]))

@@ -1,7 +1,11 @@
 FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DIRHAMI_CHROMIUM=/usr/bin/chromium
-# Chromium renders the PDF reports and letters, including correctly shaped Arabic.
-RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core && rm -rf /var/lib/apt/lists/*
+# PDF=1 (default): Chromium renders the PDF reports and letters, including correctly shaped Arabic.
+# PDF=0: a light image for small servers (about 60 MB of memory when idle). Reports and letters
+# then open in a print view that the browser saves as PDF.
+ARG PDF=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080
+RUN if [ "$PDF" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core && rm -rf /var/lib/apt/lists/*; fi
+ENV DIRHAMI_CHROMIUM=${PDF:+/usr/bin/chromium}
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

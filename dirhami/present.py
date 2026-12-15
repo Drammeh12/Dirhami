@@ -27,6 +27,7 @@ def params(f: dict, lang: str) -> dict:
     p["party"] = x.get("party") or f.get("counterparty") or "—"
     p["payment_refs"] = flist(x.get("payment_refs") or [], lang) or "—"
     p["payment_dates"] = flist(x.get("payment_dates") or [], lang, lambda d: fdate(d, lang)) or "—"
+    p["paid_dates"] = flist(x.get("paid_dates") or [], lang, lambda d: fdate(d, lang)) or "—"
     if "category" in x:
         p["category"] = t(lang, "vat.blocked." + str(x["category"]))
     if "field" in x:

@@ -724,7 +724,10 @@
     vat: "nav2.vat", analysis: "nav2.analysis", reports: "nav2.reports", ask: "nav2.ask", trail: "tab.trail" };
 
   // The person decides what the agent does. Each task runs only the tools it needs.
-  const TASKS = [["reconcile", "reconcile", "reconciliation"], ["audit", "shield", "findings"], ["vat", "vat", "vat"], ["analyse", "chart", "analysis"]];
+  const BASE_TASKS = [["reconcile", "reconcile", "reconciliation"], ["audit", "shield", "findings"], ["vat", "vat", "vat"], ["analyse", "chart", "analysis"]];
+  // "Check before paying" appears once there is a supplier payments file.
+  const hasPayments = () => !!(E && E.eng && E.eng.documents.some((d) => (d.kinds || []).includes("payments")));
+  const TASKS_FOR = () => (hasPayments() ? [["pay", "shield", "findings"], ...BASE_TASKS] : BASE_TASKS);
   // "Seen" marks are kept per viewer, so a badge goes away once the person has looked.
   // A new run or a new item changes the mark, and the badge comes back.
   const SEEN = {};
@@ -747,12 +750,12 @@
       r.key === "let.why_ready" ? h("button", { class: "btn teal small", onclick: () => go(`/app/e/${E.id}/findings?filter=letters`) }, t("let.see_suggested")) : null);
   }
   const done = (k) => !!(E && E.run && (E.run.done || ["reconcile", "vat", "analysis", "findings", "sample"]).includes(k));
-  const TASK_NEEDS = { reconcile: "reconcile", audit: "findings", vat: "vat", analyse: "analysis" };
+  const TASK_NEEDS = { reconcile: "reconcile", audit: "findings", vat: "vat", analyse: "analysis", pay: "findings" };
   async function runTask(task, btn, stay) {
     if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.replaceChildren(h("span", { class: "spin" }), t("task.running")); }
     try {
       E.run = await api("POST", `/api/engagements/${E.id}/run`, { task }); E.justRan = true; ENGS = null;
-      const target = { reconcile: "reconciliation", audit: "findings", vat: "vat", analyse: "analysis", all: "overview" }[task];
+      const target = { reconcile: "reconciliation", audit: "findings", vat: "vat", analyse: "analysis", all: "overview", pay: "findings" }[task];
       go(`/app/e/${E.id}/${stay ? location.pathname.split("/")[4] || "overview" : target}`);
     } catch (err) { toast(errText(err)); if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; } }
   }
@@ -769,7 +772,7 @@
     return h("div", { class: "panel tasks" + (compact ? " compact" : "") },
       h("div", { class: "tasks-head" }, h("div", {}, h("h2", {}, t("task.title")), h("p", { class: "muted small" }, t("task.lead"))),
         taskButton("all", "teal", t("task.do_all"))),
-      h("div", { class: "task-grid" }, TASKS.map(([k, ic, view]) => {
+      h("div", { class: "task-grid" }, TASKS_FOR().map(([k, ic, view]) => {
         const ok = done(TASK_NEEDS[k]);
         return h("div", { class: "task" + (ok ? " ok" : "") }, h("span", { class: "task-ic" }, icon(ic)),
           h("div", {}, h("b", {}, t("task.name_" + k)), h("span", { class: "small muted" }, ok ? t("task.done") : t("task.desc_" + k))),
@@ -777,7 +780,7 @@
       })));
   }
   function needTask(task) {
-    return [h("div", { class: "panel empty need" }, icon(TASKS.find((x) => x[0] === task)[1], "big"), h("h2", {}, t("task.need_t_" + task)), h("p", { class: "muted" }, t("task.desc_" + task)),
+    return [h("div", { class: "panel empty need" }, icon(TASKS_FOR().find((x) => x[0] === task)[1], "big"), h("h2", {}, t("task.need_t_" + task)), h("p", { class: "muted" }, t("task.desc_" + task)),
       E.eng.documents.length ? taskButton(task, "teal") : link(`/app/e/${E.id}/documents`, t("task.upload"), "btn"))];
   }
 
@@ -1139,6 +1142,7 @@
     const joinL = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + and + a[a.length - 1] : a[0] || "—");
     p.payment_refs = joinL(x.payment_refs || []);
     p.payment_dates = joinL((x.payment_dates || []).map(fdate));
+    p.paid_dates = joinL((x.paid_dates || []).map(fdate));
     if (x.category) p.category = t("vat.blocked." + x.category);
     if (x.field) p.field = t("field." + x.field);
     return p;
@@ -1252,6 +1256,10 @@
         h("div", { class: "why" }, d.parts.map((p) => p.why.length ? `${t("doc.because")}: ${p.why.join(", ")}` : "").filter(Boolean).join(" · ")),
         d.parts[0] && d.parts[0].columns.length ? h("details", { class: "why" }, h("summary", {}, t("doc.columns")),
           h("div", {}, d.parts[0].columns.map((c, i) => `${c} → ${d.parts[0].mapped[i] || "—"}`).join(" · "))) : null),
+      (d.kinds || []).includes("payments") ? h("label", { class: "topay" + (d.to_pay ? " on" : "") }, h("input", { type: "checkbox", checked: !!d.to_pay, disabled: !can, onchange: async (ev) => {
+        try { await api("PUT", `/api/engagements/${E.id}/documents/${d.id}`, { to_pay: ev.target.checked }); E.eng = await api("GET", `/api/engagements/${E.id}`); render(); }
+        catch (err) { toast(errText(err)); ev.target.checked = !ev.target.checked; }
+      } }), h("span", {}, h("b", {}, t("doc.to_pay")), " ", h("span", { class: "muted small" }, t("doc.to_pay_hint")))) : null,
       h("div", { class: "row" }, h("a", { class: "btn ghost small", href: `/api/engagements/${E.id}/documents/${d.id}/file` }, t("doc.open")),
         can ? h("button", { class: "btn danger small", onclick: async () => {
           if (!confirm(t("doc.delete_confirm", { name: d.filename }))) return;

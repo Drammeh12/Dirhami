@@ -272,6 +272,10 @@ def classify(table: Table, filename: str) -> tuple[str, float, list[str]]:
     # A payments register: who was paid, how much and when, with no VAT split (supplier payments, "spend over £500").
     if "supplier" in f and ({"amount", "net", "gross"} & f) and "vat" not in f and "balance" not in f:
         scores["payments"] += 3; why.append("supplier payments without a VAT split")
+        if not ({"debit", "credit"} & f):
+            # A ledger records debits and credits; a register of supplier payments has one amount per payment,
+            # even when it names the budget account each payment was charged to.
+            scores["payments"] += 2; why.append("one amount per payment, not debits and credits")
     if "fees" in f and ({"payout", "gross", "net", "amount"} & f):
         scores["provider"] += 3; why.append("fees with settlement amounts")
     if "payout" in f:

@@ -93,9 +93,15 @@ class Register:
         for (sup, ref, inv), rs in groups.items():
             rs = sorted(rs, key=lambda r: r["id"])
             self.items.append({"ids": [r["id"] for r in rs], "sup": sup, "ref": ref if rs[0].get("reference") else "",
+                               "to_pay": any(r.get("to_pay") for r in rs),
                                "inv": inv, "invoice_no": rs[0].get("invoice_no") or "", "amount": q(sum((_amt(r) for r in rs), ZERO)),
                                "date": rs[0].get("date"), "party": rs[0].get("counterparty") or "", "rows": rs})
             self.by_amount[(sup, self.items[-1]["amount"])].append(self.items[-1])
+
+    @property
+    def batch(self) -> bool:
+        """True when some payments are marked "to be paid": then only those are checked, against everything paid before."""
+        return any(it["to_pay"] for it in self.items)
 
     def withheld(self, sup: str) -> bool:
         return not sup or sup in {re.sub(r"[^a-z0-9]+", "", w) for w in WITHHELD}
@@ -145,12 +151,12 @@ def candidates(records: list[dict], reg: Register | None = None) -> list[dict]:
     out, used = [], set()
 
     def cand(rule, its, **extra):
-        its = sorted(its, key=lambda it: (it["date"] or "", it["ids"][0]))
+        its = sorted(its, key=lambda it: (it["to_pay"], it["date"] or "", it["ids"][0]))  # payments not yet made come last
         return {"rule": rule, "records": [i for it in its for i in it["ids"]], "items": [it["ids"] for it in its],
                 "supplier": its[0]["party"], "invoice_no": next((it["invoice_no"] for it in its if it["invoice_no"]), ""),
                 "invoice_numbers": sorted({str(it["invoice_no"]) for it in its if it["invoice_no"]}),
                 "amounts": [str(it["amount"]) for it in its], "dates": [it["date"] for it in its],
-                "refs": [it["ref"] for it in its], **extra}
+                "refs": [it["ref"] for it in its], "to_pay": [i for it in its if it["to_pay"] for i in it["ids"]], **extra}
     # 1. The same invoice paid in more than one payment to the same supplier.
     by_inv = defaultdict(list)
     for it in items:
@@ -184,6 +190,11 @@ def candidates(records: list[dict], reg: Register | None = None) -> list[dict]:
                 continue  # two invoices settled together in one payment were knowingly paid as two
             if da and db and 0 <= (db - da).days <= WINDOW_DAYS:
                 out.append(cand("same_amount_close_dates", [a, b], days_apart=(db - da).days))
+            elif reg.batch and (a["to_pay"] or b["to_pay"]) and da and db and abs((db - da).days) <= WINDOW_DAYS:
+                out.append(cand("same_amount_close_dates", [a, b], days_apart=abs((db - da).days)))
+    if reg.batch:
+        # Before paying: only the payments about to be made matter, each against what was paid before.
+        out = [c for c in out if c["to_pay"]]
     return out
 
 
@@ -263,20 +274,28 @@ VERDICT_TYPE = {"likely_duplicate": ("likely_duplicate_payment", "high", "likely
                 "needs_human_review": ("payment_needs_review", "low", "possible")}
 
 
+BEFORE_TYPE = {"likely_duplicate": "hold_payment_already_paid", "possible_issue": "check_payment_before_paying",
+               "needs_human_review": "payment_needs_review"}
+
+
 def to_finding(records: list[dict], cand: dict, v: dict, make, ev) -> dict:
     """A finding the rest of Dirhami understands, built from a verified candidate."""
     ix = {r["id"]: r for r in records}
     rows = [ix[i] for i in cand["records"]]
     kind, sev, conf = VERDICT_TYPE[v["verdict"]]
-    extra = Decimal(cand["amounts"][-1])  # the money at stake is the repeat, not the first payment
+    before = bool(cand.get("to_pay"))
+    if before:
+        kind = BEFORE_TYPE[v["verdict"]]
+    extra = Decimal(cand["amounts"][-1])  # the money at stake is the repeat (or the payment not yet made), not the first payment
     cur = rows[0].get("currency") or "AED"
     facts = {"party": cand.get("supplier") or "", "invoice_no": cand.get("invoice_no") or "—", "amount": str(extra), "count": len(rows),
              "payment_dates": cand["dates"], "payment_refs": [x for x in (cand.get("refs") or []) if x] or [r.get("reference") or r.get("invoice_no") or "" for r in rows],
              "currency": cur, "rule": cand["rule"], "reason": v["reason"], "days": cand.get("days_apart"),
-             "invoice_numbers": ", ".join(cand.get("invoice_numbers") or []) or "—"}
+             "invoice_numbers": ", ".join(cand.get("invoice_numbers") or []) or "—", "before_paying": before,
+             "paid_dates": [d for d, ids in zip(cand["dates"], cand.get("items") or []) if not set(ids) & set(cand.get("to_pay") or [])]}
     f = make(kind, sev, extra, [r["id"] for r in rows], [ev(r, "payment") for r in rows], facts,
-             "check_payment_and_recover" if v["verdict"] != "needs_human_review" else "confirm_payment_is_regular",
-             letter="duplicate_payment_refund" if v["verdict"] == "likely_duplicate" else None, confidence=conf, party=cand.get("supplier"))
+             ("hold_payment" if before else "check_payment_and_recover") if v["verdict"] != "needs_human_review" else "confirm_payment_is_regular",
+             letter="duplicate_payment_refund" if v["verdict"] == "likely_duplicate" and not before else None, confidence=conf, party=cand.get("supplier"))
     f["verdict"] = v["verdict"]
     f["verified_by"] = "verifier"
     return f

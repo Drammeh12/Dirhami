@@ -270,6 +270,8 @@ class H(BaseHTTPRequestHandler):
                 if limited("up:" + sess["user"]["id"], 60, 600):
                     return self.err(429, "rate_limited")
                 return self.json(200, svc.upload(sess, eid, name, self.body(svc.ingest.MAX_BYTES + 1)))
+            if len(rest) == 2 and rest[0] == "documents" and method == "PUT":
+                return self.json(200, svc.set_to_pay(sess, eid, rest[1], bool(self.data().get("to_pay"))))
             if len(rest) == 2 and rest[0] == "documents" and method == "DELETE":
                 svc.delete_document(sess, eid, rest[1])
                 return self.json(200, {"ok": True})

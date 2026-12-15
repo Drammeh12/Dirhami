@@ -98,6 +98,7 @@ TASKS = {  # what each button asks the agent to do; later tasks reuse what earli
     "audit": ("reconcile", "vat", "findings", "sample"),
     "analyse": ("reconcile", "vat", "analysis"),
     "all": ("reconcile", "vat", "analysis", "findings", "sample"),
+    "pay": ("findings",),  # check a payment run before the money leaves
 }
 SECTIONS = ("reconcile", "vat", "analysis", "findings", "sample")
 
