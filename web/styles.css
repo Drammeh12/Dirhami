@@ -704,3 +704,9 @@ table.t.team-t td { vertical-align:middle; }
 .doc .topay { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line, #d9dee5); border-radius: 10px; cursor: pointer; }
 .doc .topay input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--teal, #0f766e); }
 .doc .topay.on { border-color: var(--teal, #0f766e); background: color-mix(in srgb, var(--teal, #0f766e) 8%, transparent); }
+
+/* Install on a phone */
+.install-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 16px; border-radius: 14px; border: 1px solid var(--line, #d9dee5); background: var(--card, #fff); }
+.install-bar img { border-radius: 10px; flex: none; }
+.install-bar .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }

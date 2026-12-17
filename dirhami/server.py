@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 import os
 import re
 import sys

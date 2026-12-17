@@ -1,0 +1,23 @@
+{
+  "name": "Dirhami",
+  "short_name": "Dirhami",
+  "description": "A team of AI agents that checks payments before they go out, reconciles accounts and prepares UAE VAT, with the evidence for every finding.",
+  "id": "/app",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b2266",
+  "theme_color": "#0b2266",
+  "lang": "en",
+  "dir": "auto",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Check before paying", "url": "/app", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

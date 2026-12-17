@@ -1257,5 +1257,11 @@
  "step.hold_payment": "Hold this payment, ask the supplier for a statement of account, and pay only if the earlier payment was for a different bill.",
  "err.not_payments": "Only a supplier payments file can be marked as not paid yet.",
  "act.document_marked_to_pay": "marked a payment run as not paid yet",
- "act.document_marked_paid": "marked a payment run as paid"
+ "act.document_marked_paid": "marked a payment run as paid",
+ "install.title": "Install Dirhami on this device",
+ "install.lead": "Open it from your home screen like an app, full screen.",
+ "install.button": "Install",
+ "install.hide": "Hide",
+ "install.menu": "Install the app",
+ "install.ios_steps": "On iPhone or iPad: tap Share, then Add to Home Screen."
 }

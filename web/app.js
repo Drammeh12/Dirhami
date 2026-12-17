@@ -11,6 +11,29 @@
   const root = document.getElementById("root");
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
+  // ------------------------------------------------------------ install on a phone
+  // Android and desktop Chrome offer an install prompt; iPhone and iPad need Share, then Add to Home Screen.
+  let INSTALL = null;
+  const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const canInstall = () => !standalone() && (!!INSTALL || isIOS());
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); INSTALL = e; if (location.pathname.startsWith("/app")) render(); });
+  window.addEventListener("appinstalled", () => { INSTALL = null; store.set("dh_install_hidden", "1"); });
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  async function installApp() {
+    if (INSTALL) { const e = INSTALL; INSTALL = null; e.prompt(); try { await e.userChoice; } catch { /* dismissed */ } render(); return; }
+    if (isIOS()) toast(t("install.ios_steps"));
+  }
+  function installBanner() {
+    if (!canInstall() || store.get("dh_install_hidden") === "1") return null;
+    const bar = h("div", { class: "install-bar", role: "region", "aria-label": t("install.title") },
+      h("img", { src: "/img/icon-192.png", alt: "", width: 40, height: 40 }),
+      h("div", { class: "grow" }, h("b", {}, t("install.title")), h("span", { class: "small muted" }, isIOS() && !INSTALL ? t("install.ios_steps") : t("install.lead"))),
+      INSTALL ? h("button", { class: "btn small", type: "button", onclick: installApp }, t("install.button")) : null,
+      h("button", { class: "icon-btn", type: "button", "aria-label": t("install.hide"), onclick: () => { store.set("dh_install_hidden", "1"); bar.remove(); } }, "\u00d7"));
+    return bar;
+  }
+
   // ------------------------------------------------------------ words
   const t = (k, p) => {
     let s = L[k];
@@ -443,7 +466,7 @@
       [["overview", "home", "nav2.overview"], ["reconciliation", "reconcile", "nav2.reconcile_short"], ["findings", "shield", "nav2.audit_short"], ["ask", "ask", "nav2.ask_short"]]
         .map(([k, ic, label]) => link(engHref(k), [icon(ic), h("span", {}, t(label))], active === k ? "on" : null)),
       h("button", { onclick: () => document.body.classList.add("nav-open") }, icon("more"), h("span", {}, t("nav2.more"))));
-    root.replaceChildren(h("div", { class: "app" }, side, scrim, h("div", { class: "main" }, topBar(), h("main", { id: "main", class: "content" }, ...content, trustStrip())), bottom));
+    root.replaceChildren(h("div", { class: "app" }, side, scrim, h("div", { class: "main" }, topBar(), h("main", { id: "main", class: "content" }, installBanner(), ...content, trustStrip())), bottom));
     document.body.classList.remove("nav-open");
   }
 
@@ -505,6 +528,7 @@
           icon("building"), h("span", {}, bdi(o.name), " · ", t("role." + o.role))))] : null,
       h("button", { type: "button", onclick: () => go("/app/team") }, icon("team"), h("span", {}, t("team.title"))),
       h("button", { type: "button", onclick: () => go("/app/settings") }, icon("settings"), h("span", {}, t("app.settings"))),
+      canInstall() ? h("button", { type: "button", onclick: installApp }, icon("home"), h("span", {}, t("install.menu"))) : null,
       h("button", { type: "button", onclick: async () => { await api("POST", "/api/logout", {}); ME = null; E = null; go("/"); } }, icon("out"), h("span", {}, t("app.signout"))));
     const avatar = h("div", { class: "pop" }, h("button", { class: "avatar", "aria-label": ME.user.name, onclick: (e) => { e.stopPropagation(); who.hidden = !who.hidden; } }, (firstName()[0] || "D").toUpperCase()), who);
     document.addEventListener("click", () => { panel.hidden = true; who.hidden = true; }, { once: true });
