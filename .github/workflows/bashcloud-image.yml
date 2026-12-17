@@ -49,15 +49,19 @@ jobs:
       - name: Build the image
         run: docker build -t "${{ steps.img.outputs.image }}:${{ steps.img.outputs.tag }}" -t "${{ steps.img.outputs.image }}:latest" .
 
-      # A light copy without Chromium for small servers: use the "light" tag in Bash Cloud.
-      - name: Build the light image
-        run: docker build --build-arg PDF=0 -t "${{ steps.img.outputs.image }}:light" .
-
       - name: Push the images
         run: |
           docker push "${{ steps.img.outputs.image }}:${{ steps.img.outputs.tag }}"
           docker push "${{ steps.img.outputs.image }}:latest"
-          docker push "${{ steps.img.outputs.image }}:light"
+
+      # A light copy without Chromium for small servers, built for both Intel/AMD and ARM
+      # (Oracle's free Ampere servers): the "light" tag.
+      - name: Build and push the light image (amd64 and arm64)
+        run: |
+          docker run --privileged --rm tonistiigi/binfmt --install arm64
+          docker buildx create --use --name multi
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg PDF=0 \
+            -t "${{ steps.img.outputs.image }}:light" --push .
 
       # Optional: deploys automatically when the two secrets are set; otherwise skipped
       # quietly (press Deploy in the Bash Cloud dashboard instead).
