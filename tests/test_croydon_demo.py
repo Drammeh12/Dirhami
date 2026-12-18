@@ -27,7 +27,10 @@ class CroydonDemo(unittest.TestCase):
         run = agent.analyse_engagement({"records": recs, "documents": [{"id": "x", "kinds": ["payments"]}], "org": {}, "period_end": "2026-09-30"}, "pay")
         held = [f for f in run["findings"] if f.get("verdict") and f["type"] == "hold_payment_already_paid"]
         self.assertEqual([(f["facts"]["party"], str(f["facts"]["amount"])) for f in held], [("Coram Voice", "14640.00")])
-        self.assertEqual(len(run["rejected"]), 2669)
+        # One pair is not held but left for a person: invoice numbers 2354 and 2534, two digits swapped.
+        review = [(f["facts"]["party"], f["facts"]["reason"]) for f in run["findings"] if f["type"] == "payment_needs_review"]
+        self.assertEqual(review, [("Ansacare Fostering Agency Ltd", "invoice_numbers_one_slip_apart")])
+        self.assertEqual(len(run["rejected"]), 2668)
 
 
 if __name__ == "__main__":

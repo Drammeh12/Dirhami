@@ -1,0 +1,3757 @@
+{
+ "seed": 7,
+ "per_kind": 40,
+ "kinds": {
+  "exact": {
+   "what": "Same invoice, same amount, paid again in a new payment",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 22,
+   "flagged": 18,
+   "missed": 0,
+   "seconds": 1.0,
+   "examples": [
+    {
+     "supplier": "Immaculate Healthcare Services Limited Croydon - D",
+     "invoice_no": "000105307-Aug-2026-1659",
+     "planted_invoice_no": "000105307-Aug-2026-1659",
+     "amount": 869.96,
+     "ids": [
+      "t0_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "NORBURY HALL",
+     "invoice_no": "000386017-Aug-2026-1665",
+     "planted_invoice_no": "000386017-Aug-2026-1665",
+     "amount": 1716.92,
+     "ids": [
+      "t1_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Elliot Leigh TLC",
+     "invoice_no": "10227",
+     "planted_invoice_no": "10227",
+     "amount": 2177.75,
+     "ids": [
+      "t2_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Wandsworth Council_",
+     "invoice_no": "2101986402",
+     "planted_invoice_no": "2101986402",
+     "amount": 9209.4,
+     "ids": [
+      "t3_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Harwich House",
+     "invoice_no": "000148417-Aug-2026-1665",
+     "planted_invoice_no": "000148417-Aug-2026-1665",
+     "amount": 8058.36,
+     "ids": [
+      "t4_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Croydon Opportunity Zone",
+     "invoice_no": "000028331-Jul-2026-1652",
+     "planted_invoice_no": "000028331-Jul-2026-1652",
+     "amount": 604.24,
+     "ids": [
+      "t5_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Supreme Care Services Limited - DPS",
+     "invoice_no": "000143431-Jul-2026-1652",
+     "planted_invoice_no": "000143431-Jul-2026-1652",
+     "amount": 971.46,
+     "ids": [
+      "t6_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Reamcare Limited",
+     "invoice_no": "LHRPDTG260701",
+     "planted_invoice_no": "LHRPDTG260701",
+     "amount": 21660.23,
+     "ids": [
+      "t7_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "District Homes CIC (GRS)",
+     "invoice_no": "GRS August 2026 E",
+     "planted_invoice_no": "GRS August 2026 E",
+     "amount": 1391.69,
+     "ids": [
+      "t8_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Integrated Services Programme",
+     "invoice_no": "27693",
+     "planted_invoice_no": "27693",
+     "amount": 7489.56,
+     "ids": [
+      "t9_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Surrey Choices",
+     "invoice_no": "000046317-Aug-2026-1665",
+     "planted_invoice_no": "000046317-Aug-2026-1665",
+     "amount": 830.0,
+     "ids": [
+      "t10_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Harris Federation",
+     "invoice_no": "1011199",
+     "planted_invoice_no": "1011199",
+     "amount": 41043.0,
+     "ids": [
+      "t11_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "The Warren-Southcroft Lodge",
+     "invoice_no": "000197617-Aug-2026-1665",
+     "planted_invoice_no": "000197617-Aug-2026-1665",
+     "amount": 1713.96,
+     "ids": [
+      "t12_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Golden World Care Service",
+     "invoice_no": "000061312-Aug-2026-1662",
+     "planted_invoice_no": "000061312-Aug-2026-1662",
+     "amount": 689.64,
+     "ids": [
+      "t13_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Royal Mail Group Plc_",
+     "invoice_no": "9076328097",
+     "planted_invoice_no": "9076328097",
+     "amount": 4295.15,
+     "ids": [
+      "t14_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Trinity Care Services Limited",
+     "invoice_no": "000005107-Aug-2026-1659",
+     "planted_invoice_no": "000005107-Aug-2026-1659",
+     "amount": 791.28,
+     "ids": [
+      "t15_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "AJMINIBUS LTD",
+     "invoice_no": "SI-851",
+     "planted_invoice_no": "SI-851",
+     "amount": 1890.0,
+     "ids": [
+      "t16_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Amberley Lodge - Purley",
+     "invoice_no": "000288717-Aug-2026-1665",
+     "planted_invoice_no": "000288717-Aug-2026-1665",
+     "amount": 6459.08,
+     "ids": [
+      "t17_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Elmwood Junior EB00000044_",
+     "invoice_no": "13082026_EB00000044",
+     "planted_invoice_no": "13082026_EB00000044",
+     "amount": 1036184.2,
+     "ids": [
+      "t18_0",
+      "t18_1"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Haling Park Care Home",
+     "invoice_no": "000041617-Aug-2026-1665",
+     "planted_invoice_no": "000041617-Aug-2026-1665",
+     "amount": 589.15,
+     "ids": [
+      "t19_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Halland House",
+     "invoice_no": "000014417-Aug-2026-1665",
+     "planted_invoice_no": "000014417-Aug-2026-1665",
+     "amount": 6481.28,
+     "ids": [
+      "t20_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Ealing pension fund(PENSION)",
+     "invoice_no": "ADHOC0308261",
+     "planted_invoice_no": "ADHOC0308261",
+     "amount": 52359.8,
+     "ids": [
+      "t21_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "K B Real Estate Management Ltd (GRS)",
+     "invoice_no": "GRSN August 2026 AK",
+     "planted_invoice_no": "GRSN August 2026 AK",
+     "amount": 1283.36,
+     "ids": [
+      "t22_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "OCS Group UK Limited",
+     "invoice_no": "PIN000103749UK60",
+     "planted_invoice_no": "PIN000103749UK60",
+     "amount": 853.62,
+     "ids": [
+      "t23_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "HQ Priory Care Services",
+     "invoice_no": "000021919-Aug-2026-1666",
+     "planted_invoice_no": "000021919-Aug-2026-1666",
+     "amount": 714.7,
+     "ids": [
+      "t24_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Bracken Lodge",
+     "invoice_no": "000365117-Aug-2026-1665",
+     "planted_invoice_no": "000365117-Aug-2026-1665",
+     "amount": 6025.48,
+     "ids": [
+      "t25_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Lee Valley Regional Park Authority",
+     "invoice_no": "ADHOC010426 05 LEE VALLEY",
+     "planted_invoice_no": "ADHOC010426 05 LEE VALLEY",
+     "amount": 30374.82,
+     "ids": [
+      "t26_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Home & Dry Maintenance Ltd",
+     "invoice_no": "INV-1649",
+     "planted_invoice_no": "INV-1649",
+     "amount": 969.45,
+     "ids": [
+      "t27_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Birdhurst Road - Abletrust Care",
+     "invoice_no": "000336317-Aug-2026-1665",
+     "planted_invoice_no": "000336317-Aug-2026-1665",
+     "amount": 6680.16,
+     "ids": [
+      "t28_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Hill House Care Home",
+     "invoice_no": "000059517-Aug-2026-1665",
+     "planted_invoice_no": "000059517-Aug-2026-1665",
+     "amount": 3942.64,
+     "ids": [
+      "t29_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Caremark (Croydon)",
+     "invoice_no": "000116305-Aug-2026-1656",
+     "planted_invoice_no": "000116305-Aug-2026-1656",
+     "amount": 900.21,
+     "ids": [
+      "t30_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Alpenbest Care - DPS",
+     "invoice_no": "000195426-Aug-2026-1673",
+     "planted_invoice_no": "000195426-Aug-2026-1673",
+     "amount": 742.28,
+     "ids": [
+      "t31_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Capital Cars",
+     "invoice_no": "LBC-09/2025/285",
+     "planted_invoice_no": "LBC-09/2025/285",
+     "amount": 1492.0,
+     "ids": [
+      "t32_0",
+      "t32_1"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Faith Health Care Agency Ltd",
+     "invoice_no": "000146512-Aug-2026-1662",
+     "planted_invoice_no": "000146512-Aug-2026-1662",
+     "amount": 580.5,
+     "ids": [
+      "t33_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Daffodil House - Quo Vadis Trust",
+     "invoice_no": "000210917-Aug-2026-1665",
+     "planted_invoice_no": "000210917-Aug-2026-1665",
+     "amount": 1937.08,
+     "ids": [
+      "t34_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Mary s Home",
+     "invoice_no": "000273917-Aug-2026-1665",
+     "planted_invoice_no": "000273917-Aug-2026-1665",
+     "amount": 5349.24,
+     "ids": [
+      "t35_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Enabled Health Limited (Biz Space)",
+     "invoice_no": "000214926-Aug-2026-1673",
+     "planted_invoice_no": "000214926-Aug-2026-1673",
+     "amount": 510.72,
+     "ids": [
+      "t36_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Bramley Hill Centre",
+     "invoice_no": "000001826-Aug-2026-1673",
+     "planted_invoice_no": "000001826-Aug-2026-1673",
+     "amount": 673.14,
+     "ids": [
+      "t37_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Upper Selsdon Rd- Domiciliary Care Agency Surrey",
+     "invoice_no": "000163117-Aug-2026-1665",
+     "planted_invoice_no": "000163117-Aug-2026-1665",
+     "amount": 3054.24,
+     "ids": [
+      "t38_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "DAFFODILS HOMES LIMITED",
+     "invoice_no": "DHL/2526/1324",
+     "planted_invoice_no": "DHL/2526/1324",
+     "amount": 3963.57,
+     "ids": [
+      "t39_0"
+     ],
+     "outcome": "held"
+    }
+   ]
+  },
+  "invoice_typed_differently": {
+   "what": "Same invoice typed another way (lower case, spaces, dashes, leading zeros)",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 22,
+   "flagged": 18,
+   "missed": 0,
+   "seconds": 0.9,
+   "examples": [
+    {
+     "supplier": "London Care (Fellows Court)",
+     "invoice_no": "000015605-Aug-2026-1656",
+     "planted_invoice_no": "000-000-156-05--Aug--20-26--165-6",
+     "amount": 606.83,
+     "ids": [
+      "t1000_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Silver Birch Care (Residential Services) Ltd",
+     "invoice_no": "774",
+     "planted_invoice_no": "007-74",
+     "amount": 58792.7,
+     "ids": [
+      "t1001_0",
+      "t1001_1",
+      "t1001_2"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Kendall Cars_",
+     "invoice_no": "52956",
+     "planted_invoice_no": "005-295-6",
+     "amount": 1768.0,
+     "ids": [
+      "t1002_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Managing Care Limited",
+     "invoice_no": "000119712-Aug-2026-1662",
+     "planted_invoice_no": "0000 0119 712- Aug- 2026 -166 2",
+     "amount": 1092.5,
+     "ids": [
+      "t1003_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Croham Place",
+     "invoice_no": "000318817-Aug-2026-1665",
+     "planted_invoice_no": "000-003-188-17--Aug--20-26--166-5",
+     "amount": 1980.95,
+     "ids": [
+      "t1004_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Star Care UK Limited - DPS",
+     "invoice_no": "000103612-Aug-2026-1662",
+     "planted_invoice_no": "0000 0103 612- Aug- 2026 -166 2",
+     "amount": 742.0,
+     "ids": [
+      "t1005_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Gilroy Court Ltd",
+     "invoice_no": "000005425-Aug-2026-1672",
+     "planted_invoice_no": "0000 0005 425- Aug- 2026 -167 2",
+     "amount": 1540.0,
+     "ids": [
+      "t1006_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Horizon Care and Welfare Association",
+     "invoice_no": "Hor-IK07",
+     "planted_invoice_no": "Hor- IK00 07",
+     "amount": 702.4,
+     "ids": [
+      "t1007_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "141 Gibson s Hill- Spencer & Arlington",
+     "invoice_no": "000182217-Aug-2026-1665",
+     "planted_invoice_no": "0000 0182 217- Aug- 2026 -166 5",
+     "amount": 7667.8,
+     "ids": [
+      "t1008_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Galpins Services Ltd",
+     "invoice_no": "32139",
+     "planted_invoice_no": "003-213-9",
+     "amount": 1920.0,
+     "ids": [
+      "t1009_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Beulah Lodge",
+     "invoice_no": "000161417-Aug-2026-1665",
+     "planted_invoice_no": "000-001-614-17--Aug--20-26--166-5",
+     "amount": 4281.68,
+     "ids": [
+      "t1010_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Cedar View Care Centre",
+     "invoice_no": "000310017-Aug-2026-1665",
+     "planted_invoice_no": "0000 0310 017- Aug- 2026 -166 5",
+     "amount": 6383.8,
+     "ids": [
+      "t1011_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "James Terry Court",
+     "invoice_no": "000345917-Aug-2026-1665",
+     "planted_invoice_no": "000-003-459-17--Aug--20-26--166-5",
+     "amount": 5400.0,
+     "ids": [
+      "t1012_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Warren Road- Southcroft Lodge",
+     "invoice_no": "000287917-Aug-2026-1665",
+     "planted_invoice_no": "000-002-879-17--Aug--20-26--166-5",
+     "amount": 4095.64,
+     "ids": [
+      "t1013_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Acacia Care Centre",
+     "invoice_no": "000280217-Aug-2026-1665",
+     "planted_invoice_no": "000-002-802-17--Aug--20-26--166-5",
+     "amount": 4337.96,
+     "ids": [
+      "t1014_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Croydon Court Ltd",
+     "invoice_no": "C10004",
+     "planted_invoice_no": "c001 0004",
+     "amount": 900.0,
+     "ids": [
+      "t1015_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Letting International Ltd",
+     "invoice_no": "LBC0005",
+     "planted_invoice_no": "lbc-000-005",
+     "amount": 2635.0,
+     "ids": [
+      "t1016_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Canterbury House- Care Organiser",
+     "invoice_no": "000181417-Aug-2026-1665",
+     "planted_invoice_no": "0000 0181 417- Aug- 2026 -166 5",
+     "amount": 2340.64,
+     "ids": [
+      "t1017_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "The Artemis Team - Community Housing and Support",
+     "invoice_no": "000007225-Aug-2026-1672",
+     "planted_invoice_no": "0000 0007 225- Aug- 2026 -167 2",
+     "amount": 584.72,
+     "ids": [
+      "t1018_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Browne Jacobson LLP_",
+     "invoice_no": "1194082",
+     "planted_invoice_no": "0011 9408 2",
+     "amount": 1250.0,
+     "ids": [
+      "t1019_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Nu-Look Limited",
+     "invoice_no": "7565",
+     "planted_invoice_no": "0075 65",
+     "amount": 675.73,
+     "ids": [
+      "t1020_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "9 Temple Road- Transforming Support (South London)",
+     "invoice_no": "000294517-Aug-2026-1665",
+     "planted_invoice_no": "000-002-945-17--Aug--20-26--166-5",
+     "amount": 13155.56,
+     "ids": [
+      "t1021_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "J.C.Michael Groups Ltd Croydon",
+     "invoice_no": "000010207-Aug-2026-1659",
+     "planted_invoice_no": "0000 0010 207- Aug- 2026 -165 9",
+     "amount": 525.0,
+     "ids": [
+      "t1022_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Fabulous Homecare LTD",
+     "invoice_no": "000054626-Aug-2026-1673",
+     "planted_invoice_no": "000-000-546-26--Aug--20-26--167-3",
+     "amount": 1507.1,
+     "ids": [
+      "t1023_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Aashna House Residential Care Home",
+     "invoice_no": "000312317-Aug-2026-1665",
+     "planted_invoice_no": "0000 0312 317- Aug- 2026 -166 5",
+     "amount": 4440.04,
+     "ids": [
+      "t1024_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Huntersjoy Limited",
+     "invoice_no": "6013",
+     "planted_invoice_no": "0060 13",
+     "amount": 1800.0,
+     "ids": [
+      "t1025_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Hackney Pension Fund(PENSION)",
+     "invoice_no": "ADHOC2907261",
+     "planted_invoice_no": "adho c002 9072 61",
+     "amount": 13856.47,
+     "ids": [
+      "t1026_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Fast Moves Removals & Storage",
+     "invoice_no": "FM/613",
+     "planted_invoice_no": "fm/0 0613",
+     "amount": 790.0,
+     "ids": [
+      "t1027_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Purley Gardens Care Home",
+     "invoice_no": "000132117-Aug-2026-1665",
+     "planted_invoice_no": "0000 0132 117- Aug- 2026 -166 5",
+     "amount": 5506.64,
+     "ids": [
+      "t1028_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Channel Twelve LTD",
+     "invoice_no": "CT038",
+     "planted_invoice_no": "ct0-003-8",
+     "amount": 6249.0,
+     "ids": [
+      "t1029_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Albany Lodge Nursing Home",
+     "invoice_no": "000244717-Aug-2026-1665",
+     "planted_invoice_no": "0000 0244 717- Aug- 2026 -166 5",
+     "amount": 4364.64,
+     "ids": [
+      "t1030_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Carew Road- Domiciliary Care Agency Surrey",
+     "invoice_no": "000185917-Aug-2026-1665",
+     "planted_invoice_no": "000-001-859-17--Aug--20-26--166-5",
+     "amount": 5429.76,
+     "ids": [
+      "t1031_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "RTC Resources",
+     "invoice_no": "SI-17264",
+     "planted_invoice_no": "si--001-726-4",
+     "amount": 5650.47,
+     "ids": [
+      "t1032_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Five Paper",
+     "invoice_no": "INVSE1183",
+     "planted_invoice_no": "invs e001 183",
+     "amount": 1310.0,
+     "ids": [
+      "t1033_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "King s Lodge Centre for Complex Care",
+     "invoice_no": "000236317-Aug-2026-1665",
+     "planted_invoice_no": "000-002-363-17--Aug--20-26--166-5",
+     "amount": 5156.16,
+     "ids": [
+      "t1034_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Zeraphine House OFIY HEALTHCARE LTD",
+     "invoice_no": "000213817-Aug-2026-1665",
+     "planted_invoice_no": "000-002-138-17--Aug--20-26--166-5",
+     "amount": 1280.0,
+     "ids": [
+      "t1035_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "GO AHEAD HOMES LIMITED",
+     "invoice_no": "9-EJL",
+     "planted_invoice_no": "009--ej-l",
+     "amount": 6642.86,
+     "ids": [
+      "t1036_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Wilkin Chapman LLP",
+     "invoice_no": "3085974",
+     "planted_invoice_no": "0030 8597 4",
+     "amount": 747.0,
+     "ids": [
+      "t1037_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Elmfield House",
+     "invoice_no": "000205817-Aug-2026-1665",
+     "planted_invoice_no": "0000 0205 817- Aug- 2026 -166 5",
+     "amount": 5349.24,
+     "ids": [
+      "t1038_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Abletrust Care - DPS",
+     "invoice_no": "000102205-Aug-2026-1656",
+     "planted_invoice_no": "0000 0102 205- Aug- 2026 -165 6",
+     "amount": 786.52,
+     "ids": [
+      "t1039_0"
+     ],
+     "outcome": "held"
+    }
+   ]
+  },
+  "invoice_with_letter": {
+   "what": "Same invoice number with a letter added at the end (like VIVC0011640A)",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 40,
+   "flagged": 0,
+   "missed": 0,
+   "seconds": 0.9,
+   "examples": [
+    {
+     "supplier": "4 Norbury Avenue- Norbury Avenue",
+     "invoice_no": "000253917-Aug-2026-1665",
+     "planted_invoice_no": "000253917-Aug-2026-1665A",
+     "amount": 4055.12,
+     "ids": [
+      "t2000_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Flat 5 - 57 Grove Park Road - Magic Life",
+     "invoice_no": "000234017-Aug-2026-1665",
+     "planted_invoice_no": "000234017-Aug-2026-1665A",
+     "amount": 2816.44,
+     "ids": [
+      "t2001_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "The Params",
+     "invoice_no": "000360517-Aug-2026-1665",
+     "planted_invoice_no": "000360517-Aug-2026-1665A",
+     "amount": 4901.56,
+     "ids": [
+      "t2002_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "New Horizon Homecare Limited - DPS",
+     "invoice_no": "000142712-Aug-2026-1662",
+     "planted_invoice_no": "000142712-Aug-2026-1662A",
+     "amount": 778.75,
+     "ids": [
+      "t2003_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Haven House (Haslemere)",
+     "invoice_no": "000270517-Aug-2026-1665",
+     "planted_invoice_no": "000270517-Aug-2026-1665A",
+     "amount": 9171.12,
+     "ids": [
+      "t2004_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Acorn Lodge - Croydon",
+     "invoice_no": "000089117-Aug-2026-1665",
+     "planted_invoice_no": "000089117-Aug-2026-1665A",
+     "amount": 4320.04,
+     "ids": [
+      "t2005_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "The Meath Epilepsy Charity",
+     "invoice_no": "000116517-Aug-2026-1665",
+     "planted_invoice_no": "000116517-Aug-2026-1665A",
+     "amount": 6165.12,
+     "ids": [
+      "t2006_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "L&m Body Repairs",
+     "invoice_no": "16861",
+     "planted_invoice_no": "16861A",
+     "amount": 2105.82,
+     "ids": [
+      "t2007_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Play Place Innov 8",
+     "invoice_no": "1808264FT",
+     "planted_invoice_no": "1808264FTA",
+     "amount": 1838.2,
+     "ids": [
+      "t2008_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Hayes Court",
+     "invoice_no": "000100317-Aug-2026-1665",
+     "planted_invoice_no": "000100317-Aug-2026-1665A",
+     "amount": 5349.24,
+     "ids": [
+      "t2009_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Epassi UK ltd",
+     "invoice_no": "104541",
+     "planted_invoice_no": "104541A",
+     "amount": 1051.5,
+     "ids": [
+      "t2010_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "AJS LTD",
+     "invoice_no": "IN023460",
+     "planted_invoice_no": "IN023460A",
+     "amount": 2310.0,
+     "ids": [
+      "t2011_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Cascade Car Service Ltd",
+     "invoice_no": "11126",
+     "planted_invoice_no": "11126A",
+     "amount": 2237.2,
+     "ids": [
+      "t2012_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Grange House- Comfort Care Recruitment and Trainin",
+     "invoice_no": "000134417-Aug-2026-1665",
+     "planted_invoice_no": "000134417-Aug-2026-1665A",
+     "amount": 8310.28,
+     "ids": [
+      "t2013_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Eleanor Nursing and Social Care Ltd - Croydon Offi",
+     "invoice_no": "000122421-Aug-2026-1670",
+     "planted_invoice_no": "000122421-Aug-2026-1670A",
+     "amount": 708.68,
+     "ids": [
+      "t2014_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Kinto UK Limited",
+     "invoice_no": "27SREK/00042307",
+     "planted_invoice_no": "27SREK/00042307A",
+     "amount": 1275.37,
+     "ids": [
+      "t2015_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "39 Town End- Gold Care Services Ltd",
+     "invoice_no": "000195617-Aug-2026-1665",
+     "planted_invoice_no": "000195617-Aug-2026-1665A",
+     "amount": 5717.08,
+     "ids": [
+      "t2016_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "42 Bedford Row Barristers",
+     "invoice_no": "265630 / INV29233CI985",
+     "planted_invoice_no": "265630 / INV29233CI985A",
+     "amount": 850.0,
+     "ids": [
+      "t2017_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Horizon Care & Welfare Association",
+     "invoice_no": "000130331-Jul-2026-1652",
+     "planted_invoice_no": "000130331-Jul-2026-1652A",
+     "amount": 530.64,
+     "ids": [
+      "t2018_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Chestnut Court Care Home",
+     "invoice_no": "000117117-Aug-2026-1665",
+     "planted_invoice_no": "000117117-Aug-2026-1665A",
+     "amount": 4320.04,
+     "ids": [
+      "t2019_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "The Shrubbery",
+     "invoice_no": "000036417-Aug-2026-1665",
+     "planted_invoice_no": "000036417-Aug-2026-1665A",
+     "amount": 1029.6,
+     "ids": [
+      "t2020_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Maybo Ltd",
+     "invoice_no": "36457",
+     "planted_invoice_no": "36457A",
+     "amount": 1740.0,
+     "ids": [
+      "t2021_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "179a High Street - Omiiko Health care Services Ltd",
+     "invoice_no": "000299217-Aug-2026-1665",
+     "planted_invoice_no": "000299217-Aug-2026-1665A",
+     "amount": 3200.0,
+     "ids": [
+      "t2022_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "SURESERVE COMPLIANCE SOUTH LTD (PM)",
+     "invoice_no": "SI114845",
+     "planted_invoice_no": "SI114845A",
+     "amount": 85761.29,
+     "ids": [
+      "t2023_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "National Fostering Agency",
+     "invoice_no": "623365",
+     "planted_invoice_no": "623365A",
+     "amount": 7559.44,
+     "ids": [
+      "t2024_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Croydon Health Services NHS Trust",
+     "invoice_no": "76692191",
+     "planted_invoice_no": "76692191A",
+     "amount": 5810.0,
+     "ids": [
+      "t2025_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Hall Grange",
+     "invoice_no": "000352517-Aug-2026-1665",
+     "planted_invoice_no": "000352517-Aug-2026-1665A",
+     "amount": 5760.72,
+     "ids": [
+      "t2026_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Aurem Care (Glebe House)",
+     "invoice_no": "000301317-Aug-2026-1665",
+     "planted_invoice_no": "000301317-Aug-2026-1665A",
+     "amount": 1151.12,
+     "ids": [
+      "t2027_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Parkview Nursing Home",
+     "invoice_no": "000081317-Aug-2026-1665",
+     "planted_invoice_no": "000081317-Aug-2026-1665A",
+     "amount": 4356.92,
+     "ids": [
+      "t2028_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "4 Bramley Close- Voyage (DCA) London East",
+     "invoice_no": "000214317-Aug-2026-1665",
+     "planted_invoice_no": "000214317-Aug-2026-1665A",
+     "amount": 5929.56,
+     "ids": [
+      "t2029_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "14 Avenue Road- Avenue Road",
+     "invoice_no": "000160017-Aug-2026-1665",
+     "planted_invoice_no": "000160017-Aug-2026-1665A",
+     "amount": 5620.24,
+     "ids": [
+      "t2030_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "9 Sussex Road- Spencer & Arlington",
+     "invoice_no": "000183717-Aug-2026-1665",
+     "planted_invoice_no": "000183717-Aug-2026-1665A",
+     "amount": 9702.16,
+     "ids": [
+      "t2031_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Imperial College Projects Ltd",
+     "invoice_no": "87076286",
+     "planted_invoice_no": "87076286A",
+     "amount": 739.0,
+     "ids": [
+      "t2032_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Homes2Let UK Ltd",
+     "invoice_no": "INV-11871",
+     "planted_invoice_no": "INV-11871A",
+     "amount": 421321.0,
+     "ids": [
+      "t2033_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "SureCare (Croydon and Sutton) - DPS",
+     "invoice_no": "000096026-Aug-2026-1673",
+     "planted_invoice_no": "000096026-Aug-2026-1673A",
+     "amount": 797.44,
+     "ids": [
+      "t2034_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Oasis Care and Training Agency (OCTA)",
+     "invoice_no": "000020031-Jul-2026-1652",
+     "planted_invoice_no": "000020031-Jul-2026-1652A",
+     "amount": 820.96,
+     "ids": [
+      "t2035_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "OOB - National Fostering Agency South East",
+     "invoice_no": "000052710-Aug-2026-1660",
+     "planted_invoice_no": "000052710-Aug-2026-1660A",
+     "amount": 2000.0,
+     "ids": [
+      "t2036_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Whitgift House",
+     "invoice_no": "000366517-Aug-2026-1665",
+     "planted_invoice_no": "000366517-Aug-2026-1665A",
+     "amount": 3925.28,
+     "ids": [
+      "t2037_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Hands of Hope Health Care Limited",
+     "invoice_no": "000069926-Aug-2026-1673",
+     "planted_invoice_no": "000069926-Aug-2026-1673A",
+     "amount": 637.98,
+     "ids": [
+      "t2038_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Thornton Lodge Ltd",
+     "invoice_no": "000109917-Aug-2026-1665",
+     "planted_invoice_no": "000109917-Aug-2026-1665A",
+     "amount": 4107.14,
+     "ids": [
+      "t2039_0"
+     ],
+     "outcome": "held"
+    }
+   ]
+  },
+  "supplier_name_variant": {
+   "what": "Same invoice, supplier name written differently (Ltd / Limited, capitals)",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 21,
+   "flagged": 19,
+   "missed": 0,
+   "seconds": 1.0,
+   "examples": [
+    {
+     "supplier": "Athol House - Care Home Physical Disabilities",
+     "invoice_no": "000001625-Aug-2026-1672",
+     "planted_invoice_no": "000001625-Aug-2026-1672",
+     "amount": 7882.4,
+     "ids": [
+      "t3000_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Reliance Residential Ltd",
+     "invoice_no": "2027",
+     "planted_invoice_no": "2027",
+     "amount": 3720.0,
+     "ids": [
+      "t3001_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Helping Hands",
+     "invoice_no": "000007626-Aug-2026-1673",
+     "planted_invoice_no": "000007626-Aug-2026-1673",
+     "amount": 1377.18,
+     "ids": [
+      "t3002_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "SureCare (Croydon and Sutton)",
+     "invoice_no": "000007405-Aug-2026-1656",
+     "planted_invoice_no": "000007405-Aug-2026-1656",
+     "amount": 605.92,
+     "ids": [
+      "t3003_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Elmhurst School_",
+     "invoice_no": "11082026_CR2 7DW",
+     "planted_invoice_no": "11082026_CR2 7DW",
+     "amount": 4257.1,
+     "ids": [
+      "t3004_0",
+      "t3004_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "ALL4U Fostering",
+     "invoice_no": "5259",
+     "planted_invoice_no": "5259",
+     "amount": 5659.8,
+     "ids": [
+      "t3005_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Bercleys Properties Ltd (GRS)",
+     "invoice_no": "GRS August 2026 AP",
+     "planted_invoice_no": "GRS August 2026 AP",
+     "amount": 1291.98,
+     "ids": [
+      "t3006_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Little Rayes Daycare",
+     "invoice_no": "11082026_CR0 7YH SCH",
+     "planted_invoice_no": "11082026_CR0 7YH SCH",
+     "amount": 9193.8,
+     "ids": [
+      "t3007_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Art Carrier Ltd",
+     "invoice_no": "SI-2336",
+     "planted_invoice_no": "SI-2336",
+     "amount": 660.0,
+     "ids": [
+      "t3008_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Making Moves Ltd",
+     "invoice_no": "MM/0726",
+     "planted_invoice_no": "MM/0726",
+     "amount": 2325.0,
+     "ids": [
+      "t3009_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Better Families Social Work Services LTD",
+     "invoice_no": "3628",
+     "planted_invoice_no": "3628",
+     "amount": 28320.71,
+     "ids": [
+      "t3010_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Bright Stars Nursery Group Ltd",
+     "invoice_no": "11082026_CR8 3AJ SCH",
+     "planted_invoice_no": "11082026_CR8 3AJ SCH",
+     "amount": 3352.8,
+     "ids": [
+      "t3011_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Morven House",
+     "invoice_no": "000005017-Aug-2026-1665",
+     "planted_invoice_no": "000005017-Aug-2026-1665",
+     "amount": 3636.48,
+     "ids": [
+      "t3012_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "New Court Chambers",
+     "invoice_no": "INVKK614",
+     "planted_invoice_no": "INVKK614",
+     "amount": 640.0,
+     "ids": [
+      "t3013_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Smartcare Services Ltd",
+     "invoice_no": "2203",
+     "planted_invoice_no": "2203",
+     "amount": 25923.26,
+     "ids": [
+      "t3014_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "28B Clifton Road -Top4 Care Services",
+     "invoice_no": "000336617-Aug-2026-1665",
+     "planted_invoice_no": "000336617-Aug-2026-1665",
+     "amount": 5329.24,
+     "ids": [
+      "t3015_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "8 Monk Terrace - Care Connexions UK Ltd - SUP",
+     "invoice_no": "000232217-Aug-2026-1665",
+     "planted_invoice_no": "000232217-Aug-2026-1665",
+     "amount": 6413.46,
+     "ids": [
+      "t3016_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Cranbourne Court -Phoenix Bespoke Support",
+     "invoice_no": "000190417-Aug-2026-1665",
+     "planted_invoice_no": "000190417-Aug-2026-1665",
+     "amount": 11163.36,
+     "ids": [
+      "t3017_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Bell House Place-Millsted Support",
+     "invoice_no": "000288017-Aug-2026-1665",
+     "planted_invoice_no": "000288017-Aug-2026-1665",
+     "amount": 8043.52,
+     "ids": [
+      "t3018_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Gibson s Lodge Ltd",
+     "invoice_no": "000108317-Aug-2026-1665",
+     "planted_invoice_no": "000108317-Aug-2026-1665",
+     "amount": 4320.04,
+     "ids": [
+      "t3019_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "J T Resolutions Ltd",
+     "invoice_no": "0185",
+     "planted_invoice_no": "0185",
+     "amount": 630.0,
+     "ids": [
+      "t3020_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Immaculate Healthcare Services Limited Croydon",
+     "invoice_no": "000005714-Aug-2026-1664",
+     "planted_invoice_no": "000005714-Aug-2026-1664",
+     "amount": 526.94,
+     "ids": [
+      "t3021_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Faith Health Care",
+     "invoice_no": "SAH-00024",
+     "planted_invoice_no": "SAH-00024",
+     "amount": 1812.72,
+     "ids": [
+      "t3022_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Horizon Education (South London) Limited",
+     "invoice_no": "SI-C0000002478",
+     "planted_invoice_no": "SI-C0000002478",
+     "amount": 14723.8,
+     "ids": [
+      "t3023_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "10B Havelock Road- Frontier Support Services Limit",
+     "invoice_no": "000175217-Aug-2026-1665",
+     "planted_invoice_no": "000175217-Aug-2026-1665",
+     "amount": 2702.64,
+     "ids": [
+      "t3024_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Bromley IA Consultants Limited",
+     "invoice_no": "0111",
+     "planted_invoice_no": "0111",
+     "amount": 8325.0,
+     "ids": [
+      "t3025_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Mountearl",
+     "invoice_no": "000263217-Aug-2026-1665",
+     "planted_invoice_no": "000263217-Aug-2026-1665",
+     "amount": 9031.72,
+     "ids": [
+      "t3026_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Oak Field",
+     "invoice_no": "000255817-Aug-2026-1665",
+     "planted_invoice_no": "000255817-Aug-2026-1665",
+     "amount": 8056.8,
+     "ids": [
+      "t3027_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Haven Flats- Care Organiser",
+     "invoice_no": "000181717-Aug-2026-1665",
+     "planted_invoice_no": "000181717-Aug-2026-1665",
+     "amount": 6331.12,
+     "ids": [
+      "t3028_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "RNS Homes Ltd",
+     "invoice_no": "Jul2026",
+     "planted_invoice_no": "Jul2026",
+     "amount": 64759.0,
+     "ids": [
+      "t3029_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Nationwide Accommodation Services Ltd",
+     "invoice_no": "Naccs-CRY-008",
+     "planted_invoice_no": "Naccs-CRY-008",
+     "amount": 15653.0,
+     "ids": [
+      "t3030_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Practicus Ltd",
+     "invoice_no": "PRAC3694",
+     "planted_invoice_no": "PRAC3694",
+     "amount": 1418.88,
+     "ids": [
+      "t3031_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "16 Donald Road New Harmony",
+     "invoice_no": "000006411-Aug-2026-1661",
+     "planted_invoice_no": "000006411-Aug-2026-1661",
+     "amount": 3528.57,
+     "ids": [
+      "t3032_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Villa Maria Private Nursing Home",
+     "invoice_no": "000259917-Aug-2026-1665",
+     "planted_invoice_no": "000259917-Aug-2026-1665",
+     "amount": 5448.8,
+     "ids": [
+      "t3033_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Clover Car Services Ltd",
+     "invoice_no": "CLOVE01_SP488206",
+     "planted_invoice_no": "CLOVE01_SP488206",
+     "amount": 2898.0,
+     "ids": [
+      "t3034_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "St Johns Nursing Home Ltd",
+     "invoice_no": "000081717-Aug-2026-1665",
+     "planted_invoice_no": "000081717-Aug-2026-1665",
+     "amount": 5349.24,
+     "ids": [
+      "t3035_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "One Crown Office Row",
+     "invoice_no": "INV/MH751",
+     "planted_invoice_no": "INV/MH751",
+     "amount": 750.0,
+     "ids": [
+      "t3036_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Blue Cross Healthcare Service Limited",
+     "invoice_no": "000056631-Jul-2026-1652",
+     "planted_invoice_no": "000056631-Jul-2026-1652",
+     "amount": 1200.01,
+     "ids": [
+      "t3037_0"
+     ],
+     "outcome": "held"
+    },
+    {
+     "supplier": "Supply Staff Ltd",
+     "invoice_no": "SS001122",
+     "planted_invoice_no": "SS001122",
+     "amount": 512.0,
+     "ids": [
+      "t3038_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Sanctuary Supported Living (Bromley Care Services)",
+     "invoice_no": "000299317-Aug-2026-1665",
+     "planted_invoice_no": "000299317-Aug-2026-1665",
+     "amount": 5155.56,
+     "ids": [
+      "t3039_0"
+     ],
+     "outcome": "held"
+    }
+   ]
+  },
+  "no_invoice_number_close": {
+   "what": "No invoice number on the repeat, same amount, within 30 days",
+   "days_after_first": 25,
+   "planted": 40,
+   "held": 0,
+   "flagged": 40,
+   "missed": 0,
+   "seconds": 0.9,
+   "examples": [
+    {
+     "supplier": "Norwood Grove Pre School_",
+     "invoice_no": "11082026_SE5 8AJ",
+     "planted_invoice_no": "",
+     "amount": 670.56,
+     "ids": [
+      "t4000_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Reliant House- Reliant Care Limited",
+     "invoice_no": "000296717-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 2337.2,
+     "ids": [
+      "t4001_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Redstone House",
+     "invoice_no": "000249917-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 7856.6,
+     "ids": [
+      "t4002_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "La Luz Residential Home",
+     "invoice_no": "000142117-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 5932.2,
+     "ids": [
+      "t4003_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Home Connections Lettings Ltd",
+     "invoice_no": "INV-2565",
+     "planted_invoice_no": "",
+     "amount": 18375.0,
+     "ids": [
+      "t4004_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "184-186 Beaconsfield Road- Eeze Care London",
+     "invoice_no": "000175017-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 6121.2,
+     "ids": [
+      "t4005_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Compass Fostering South Ltd",
+     "invoice_no": "SO-48777(A)",
+     "planted_invoice_no": "",
+     "amount": 4027.52,
+     "ids": [
+      "t4006_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Tunstall Nursery School",
+     "invoice_no": "INVH0010377",
+     "planted_invoice_no": "",
+     "amount": 2803.0,
+     "ids": [
+      "t4007_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "AJ Mobility & Training Services Limited",
+     "invoice_no": "AH01 / 07 / 26",
+     "planted_invoice_no": "",
+     "amount": 2160.0,
+     "ids": [
+      "t4008_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "LHG Thornton Heath Ltd",
+     "invoice_no": "000006525-Aug-2026-1672",
+     "planted_invoice_no": "",
+     "amount": 1540.0,
+     "ids": [
+      "t4009_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "The Pioneer Academy",
+     "invoice_no": "13082026_SE25 5QP School",
+     "planted_invoice_no": "",
+     "amount": 4000.0,
+     "ids": [
+      "t4010_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "CAR SERVICE (LONDON) LIMITED",
+     "invoice_no": "26604",
+     "planted_invoice_no": "",
+     "amount": 1284.0,
+     "ids": [
+      "t4011_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "crest manor ltd",
+     "invoice_no": "LBC021R",
+     "planted_invoice_no": "",
+     "amount": 950.77,
+     "ids": [
+      "t4012_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Experian Ltd",
+     "invoice_no": "HEX3000836832",
+     "planted_invoice_no": "",
+     "amount": 6961.37,
+     "ids": [
+      "t4013_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Peony Court",
+     "invoice_no": "000051517-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 6707.52,
+     "ids": [
+      "t4014_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "St Nicholas EB00000106_",
+     "invoice_no": "13082026_EB00000106",
+     "planted_invoice_no": "",
+     "amount": 2472642.88,
+     "ids": [
+      "t4015_0",
+      "t4015_1",
+      "t4015_2",
+      "t4015_3"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Silver Lining Fostering Ltd",
+     "invoice_no": "Sl-104061",
+     "planted_invoice_no": "",
+     "amount": 2362.17,
+     "ids": [
+      "t4016_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Henderson House- Frontier Support Services Limited",
+     "invoice_no": "000178117-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4746.44,
+     "ids": [
+      "t4017_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Courtwood Primary EB00000031_",
+     "invoice_no": "13082026_EB00000031",
+     "planted_invoice_no": "",
+     "amount": 4000.0,
+     "ids": [
+      "t4018_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "NAS Services Ltd",
+     "invoice_no": "000001012-Aug-2026-1662",
+     "planted_invoice_no": "",
+     "amount": 1845.9,
+     "ids": [
+      "t4019_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Hymans Robertson LLP",
+     "invoice_no": "INVHR0067456",
+     "planted_invoice_no": "",
+     "amount": 9045.0,
+     "ids": [
+      "t4020_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "(Ea) Fennies Under 5's @ Beech House_",
+     "invoice_no": "11082026_CR2 9JT",
+     "planted_invoice_no": "",
+     "amount": 2925.3,
+     "ids": [
+      "t4021_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Lilias Gillies House",
+     "invoice_no": "000225617-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 1779.0,
+     "ids": [
+      "t4022_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "St. Augustine s House",
+     "invoice_no": "000275817-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 5190.16,
+     "ids": [
+      "t4023_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "ST.MARY PROPERTIES LTD",
+     "invoice_no": "16032082",
+     "planted_invoice_no": "",
+     "amount": 2310.0,
+     "ids": [
+      "t4024_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Aspire Care Services Limited",
+     "invoice_no": "SI-2130040",
+     "planted_invoice_no": "",
+     "amount": 3058.0,
+     "ids": [
+      "t4025_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Prior's Court Services Limited",
+     "invoice_no": "SI-1987",
+     "planted_invoice_no": "",
+     "amount": 12321.95,
+     "ids": [
+      "t4026_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Monkey Puzzle Nursery South Norwood",
+     "invoice_no": "11082026_SE25 6RA",
+     "planted_invoice_no": "",
+     "amount": 4724.25,
+     "ids": [
+      "t4027_0",
+      "t4027_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Prime Properties (Surrey) Ltd (GRS)",
+     "invoice_no": "GRS August 2026 D",
+     "planted_invoice_no": "",
+     "amount": 735.0,
+     "ids": [
+      "t4028_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "The Manse Residential Care Home",
+     "invoice_no": "000093417-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 685.23,
+     "ids": [
+      "t4029_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Tudor House Nursing Home",
+     "invoice_no": "000123917-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4897.12,
+     "ids": [
+      "t4030_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Woodside Court",
+     "invoice_no": "000256917-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 6001.6,
+     "ids": [
+      "t4031_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Flexistay Limited",
+     "invoice_no": "JUL26NORB",
+     "planted_invoice_no": "",
+     "amount": 58280.0,
+     "ids": [
+      "t4032_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Cherry Care Childrens Home Ltd",
+     "invoice_no": "1354",
+     "planted_invoice_no": "",
+     "amount": 37022.86,
+     "ids": [
+      "t4033_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "GREENER SOLUTIONS LTD",
+     "invoice_no": "154477",
+     "planted_invoice_no": "",
+     "amount": 4225.73,
+     "ids": [
+      "t4034_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Applegarth Supported Living (ABL Care LTD)",
+     "invoice_no": "000005911-Aug-2026-1661",
+     "planted_invoice_no": "",
+     "amount": 758.04,
+     "ids": [
+      "t4035_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Denhan International",
+     "invoice_no": "2026-06",
+     "planted_invoice_no": "",
+     "amount": 134775.0,
+     "ids": [
+      "t4036_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Touchpoint Housing (CWH) Ltd(RENT)",
+     "invoice_no": "CWH-2026-Jul",
+     "planted_invoice_no": "",
+     "amount": 130833.23,
+     "ids": [
+      "t4037_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "184 Frant Road - Beitel Care Service Ltd",
+     "invoice_no": "000216417-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4131.2,
+     "ids": [
+      "t4038_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Esther Care Home",
+     "invoice_no": "000138617-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 5768.08,
+     "ids": [
+      "t4039_0"
+     ],
+     "outcome": "flagged"
+    }
+   ]
+  },
+  "no_invoice_number_late": {
+   "what": "No invoice number on the repeat, same amount, 40 days later",
+   "days_after_first": 40,
+   "planted": 40,
+   "held": 0,
+   "flagged": 22,
+   "missed": 18,
+   "seconds": 0.8,
+   "examples": [
+    {
+     "supplier": "Elevating Lives A Northcote Unit",
+     "invoice_no": "000208517-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 3511.52,
+     "ids": [
+      "t5000_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Mytime Croydon",
+     "invoice_no": "000007112-Aug-2026-1662",
+     "planted_invoice_no": "",
+     "amount": 504.93,
+     "ids": [
+      "t5001_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Grosvenor House",
+     "invoice_no": "000270017-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 10946.0,
+     "ids": [
+      "t5002_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Adecco UK Ltd",
+     "invoice_no": "MSLBC26032",
+     "planted_invoice_no": "",
+     "amount": 834158.74,
+     "ids": [
+      "t5003_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "5 Warbank Close- Spencer & Arlington",
+     "invoice_no": "000183517-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 11933.16,
+     "ids": [
+      "t5004_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Heatherwood Care Centre",
+     "invoice_no": "000104317-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 1089.51,
+     "ids": [
+      "t5005_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Smart Space Property Solutions Ltd (PLA)",
+     "invoice_no": "PLA July 2026 B15",
+     "planted_invoice_no": "",
+     "amount": 600.0,
+     "ids": [
+      "t5006_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Carter Brown - The Expert Service Ltd",
+     "invoice_no": "TI083779",
+     "planted_invoice_no": "",
+     "amount": 1775.5,
+     "ids": [
+      "t5007_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Dr A Nayar_",
+     "invoice_no": "3 /26",
+     "planted_invoice_no": "",
+     "amount": 1116.0,
+     "ids": [
+      "t5008_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "IFS - Integrated Fostering Services",
+     "invoice_no": "Croydon/25843",
+     "planted_invoice_no": "",
+     "amount": 9201.43,
+     "ids": [
+      "t5009_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Guys & St Thomas NHS Foundation Trust",
+     "invoice_no": "3389168",
+     "planted_invoice_no": "",
+     "amount": 14705.64,
+     "ids": [
+      "t5010_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "22 Sandling Rise Blue Streams Care Ltd",
+     "invoice_no": "000218217-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4461.68,
+     "ids": [
+      "t5011_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "90 Northway Road- MHILD LIMITED",
+     "invoice_no": "000179717-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4183.52,
+     "ids": [
+      "t5012_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Hmcts_",
+     "invoice_no": "ADHOC130826",
+     "planted_invoice_no": "",
+     "amount": 1852.0,
+     "ids": [
+      "t5013_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Littlefair",
+     "invoice_no": "000232917-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 3720.0,
+     "ids": [
+      "t5014_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "21 Meadow View Road- Beitel Care Services LTD",
+     "invoice_no": "000294317-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4451.8,
+     "ids": [
+      "t5015_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "PTAS training Ltd",
+     "invoice_no": "05-I-TR",
+     "planted_invoice_no": "",
+     "amount": 2400.0,
+     "ids": [
+      "t5016_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Bluebird Care (Croydon)",
+     "invoice_no": "000019931-Jul-2026-1652",
+     "planted_invoice_no": "",
+     "amount": 714.0,
+     "ids": [
+      "t5017_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "OPEN WORLD 2 LIMITED",
+     "invoice_no": "260310SDb",
+     "planted_invoice_no": "",
+     "amount": 15711.43,
+     "ids": [
+      "t5018_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "KPMSUK Ltd",
+     "invoice_no": "5172",
+     "planted_invoice_no": "",
+     "amount": 8215.0,
+     "ids": [
+      "t5019_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Rowland Brothers Ltd",
+     "invoice_no": "RBC-480297",
+     "planted_invoice_no": "",
+     "amount": 6094.0,
+     "ids": [
+      "t5020_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Investview Limited(GRS)",
+     "invoice_no": "GRS August 2026 B",
+     "planted_invoice_no": "",
+     "amount": 1096.98,
+     "ids": [
+      "t5021_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Hope & Noble Care Ltd",
+     "invoice_no": "HN078",
+     "planted_invoice_no": "",
+     "amount": 7882.86,
+     "ids": [
+      "t5022_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Associated Board of the Royal",
+     "invoice_no": "DP003619 / 2025 Invoice / C",
+     "planted_invoice_no": "",
+     "amount": 2418.0,
+     "ids": [
+      "t5023_0",
+      "t5023_1"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "The Collegiate Trust Trading Ltd",
+     "invoice_no": "13082026_CR8 1EX Quest",
+     "planted_invoice_no": "",
+     "amount": 3995.0,
+     "ids": [
+      "t5024_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Park Hill Infants EB00000071_",
+     "invoice_no": "13082026_EB00000071",
+     "planted_invoice_no": "",
+     "amount": 572934.82,
+     "ids": [
+      "t5025_0",
+      "t5025_1"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Care Outlook (West Wickham) - DPS",
+     "invoice_no": "000125831-Jul-2026-1652",
+     "planted_invoice_no": "",
+     "amount": 717.22,
+     "ids": [
+      "t5026_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Parkhill Support Services Limited",
+     "invoice_no": "000019412-Aug-2026-1662",
+     "planted_invoice_no": "",
+     "amount": 729.83,
+     "ids": [
+      "t5027_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "GRACELAND",
+     "invoice_no": "000128417-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 6427.36,
+     "ids": [
+      "t5028_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "DNA legal Ltd",
+     "invoice_no": "100148671",
+     "planted_invoice_no": "",
+     "amount": 663.0,
+     "ids": [
+      "t5029_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Shashees Investments Ltd",
+     "invoice_no": "CROTAJUL26",
+     "planted_invoice_no": "",
+     "amount": 45193.0,
+     "ids": [
+      "t5030_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "85 Greenside Road- Care Advocates LTD Head Office",
+     "invoice_no": "000297017-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 6316.12,
+     "ids": [
+      "t5031_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Carlene Ridge Care Home Limited",
+     "invoice_no": "000339817-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 4750.2,
+     "ids": [
+      "t5032_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Longthornton Road (Uptoit Ltd)",
+     "invoice_no": "000135817-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 1540.0,
+     "ids": [
+      "t5033_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Fostering London Ltd",
+     "invoice_no": "2050",
+     "planted_invoice_no": "",
+     "amount": 5314.29,
+     "ids": [
+      "t5034_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Queenhill Medical Practice_",
+     "invoice_no": "QMPJuly26",
+     "planted_invoice_no": "",
+     "amount": 665.0,
+     "ids": [
+      "t5035_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Morland Road- Lifeways Community Care (South Londo",
+     "invoice_no": "000179017-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 3243.36,
+     "ids": [
+      "t5036_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Dommind Ltd",
+     "invoice_no": "0079",
+     "planted_invoice_no": "",
+     "amount": 25900.5,
+     "ids": [
+      "t5037_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Sankofa Care Ltd",
+     "invoice_no": "INV-4991",
+     "planted_invoice_no": "",
+     "amount": 24545.22,
+     "ids": [
+      "t5038_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Fairlie House",
+     "invoice_no": "000021917-Aug-2026-1665",
+     "planted_invoice_no": "",
+     "amount": 6625.24,
+     "ids": [
+      "t5039_0"
+     ],
+     "outcome": "flagged"
+    }
+   ]
+  },
+  "amount_typo": {
+   "what": "Same invoice, amount changed by a few pence (a typing slip)",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 0,
+   "flagged": 40,
+   "missed": 0,
+   "seconds": 0.9,
+   "examples": [
+    {
+     "supplier": "Harvest Care Group Limited",
+     "invoice_no": "DG-07",
+     "planted_invoice_no": "DG-07",
+     "amount": 5535.71,
+     "ids": [
+      "t6000_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Ansacare Fostering Agency Ltd",
+     "invoice_no": "2494",
+     "planted_invoice_no": "2494",
+     "amount": 3171.43,
+     "ids": [
+      "t6001_0",
+      "t6001_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "CAYSH",
+     "invoice_no": "SI-85225",
+     "planted_invoice_no": "SI-85225",
+     "amount": 11993.33,
+     "ids": [
+      "t6002_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Maple Investment Ltd (GRS)",
+     "invoice_no": "GRSN August 2026 A",
+     "planted_invoice_no": "GRSN August 2026 A",
+     "amount": 2085.37,
+     "ids": [
+      "t6003_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Empire Invest (GRS)",
+     "invoice_no": "GRSN JULY2026 E",
+     "planted_invoice_no": "GRSN JULY2026 E",
+     "amount": 800.0,
+     "ids": [
+      "t6004_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Rise Education",
+     "invoice_no": "2106",
+     "planted_invoice_no": "2106",
+     "amount": 85706.92,
+     "ids": [
+      "t6005_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Phoenix Foundry Pty Ltd_",
+     "invoice_no": "606087",
+     "planted_invoice_no": "606087",
+     "amount": 593.93,
+     "ids": [
+      "t6006_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Ruby Lodge",
+     "invoice_no": "000299917-Aug-2026-1665",
+     "planted_invoice_no": "000299917-Aug-2026-1665",
+     "amount": 4696.56,
+     "ids": [
+      "t6007_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Limetree Care Services (Palmerston Road)",
+     "invoice_no": "000153417-Aug-2026-1665",
+     "planted_invoice_no": "000153417-Aug-2026-1665",
+     "amount": 1596.0,
+     "ids": [
+      "t6008_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Hadley House- ABL Care LTD",
+     "invoice_no": "000342717-Aug-2026-1665",
+     "planted_invoice_no": "000342717-Aug-2026-1665",
+     "amount": 4451.8,
+     "ids": [
+      "t6009_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Liral Veget College London Ltd",
+     "invoice_no": "3666",
+     "planted_invoice_no": "3666",
+     "amount": 36782.6,
+     "ids": [
+      "t6010_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "DeterTech UK Limited",
+     "invoice_no": "199389",
+     "planted_invoice_no": "199389",
+     "amount": 1293.14,
+     "ids": [
+      "t6011_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Parkguard Ltd",
+     "invoice_no": "10884",
+     "planted_invoice_no": "10884",
+     "amount": 18212.54,
+     "ids": [
+      "t6012_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Xerox (Uk) Ltd_",
+     "invoice_no": "1614754449",
+     "planted_invoice_no": "1614754449",
+     "amount": 3193.44,
+     "ids": [
+      "t6013_0",
+      "t6013_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Cabot House",
+     "invoice_no": "000035917-Aug-2026-1665",
+     "planted_invoice_no": "000035917-Aug-2026-1665",
+     "amount": 13405.4,
+     "ids": [
+      "t6014_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Oxford University Hospitals NHS Trust",
+     "invoice_no": "1810086421",
+     "planted_invoice_no": "1810086421",
+     "amount": 1001.5,
+     "ids": [
+      "t6015_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Accolade Care Services UK Limited",
+     "invoice_no": "000007814-Aug-2026-1664",
+     "planted_invoice_no": "000007814-Aug-2026-1664",
+     "amount": 1780.03,
+     "ids": [
+      "t6016_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Sunbeam Fostering Agency Ltd",
+     "invoice_no": "103130",
+     "planted_invoice_no": "103130",
+     "amount": 5048.57,
+     "ids": [
+      "t6017_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "42 Stretton Road- Adelaide Care LTD",
+     "invoice_no": "000158017-Aug-2026-1665",
+     "planted_invoice_no": "000158017-Aug-2026-1665",
+     "amount": 8959.16,
+     "ids": [
+      "t6018_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Heatherley - Care Home with Nursing Physical Disab",
+     "invoice_no": "000002225-Aug-2026-1672",
+     "planted_invoice_no": "000002225-Aug-2026-1672",
+     "amount": 9386.32,
+     "ids": [
+      "t6019_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "La Retraite RC Girls' School",
+     "invoice_no": "001364",
+     "planted_invoice_no": "001364",
+     "amount": 7969.0,
+     "ids": [
+      "t6020_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "(Ea) Kingfishers Day Nursery @ Brigstock_",
+     "invoice_no": "11082026_CR7 7JL",
+     "planted_invoice_no": "11082026_CR7 7JL",
+     "amount": 1810.9,
+     "ids": [
+      "t6021_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Farm Kennels Ltd",
+     "invoice_no": "310725 CROY",
+     "planted_invoice_no": "310725 CROY",
+     "amount": 960.25,
+     "ids": [
+      "t6022_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "50 Rowan Crescent- The London City Care and Suppor",
+     "invoice_no": "000334817-Aug-2026-1665",
+     "planted_invoice_no": "000334817-Aug-2026-1665",
+     "amount": 6504.0,
+     "ids": [
+      "t6023_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Rosebank Lodge",
+     "invoice_no": "000148817-Aug-2026-1665",
+     "planted_invoice_no": "000148817-Aug-2026-1665",
+     "amount": 8444.56,
+     "ids": [
+      "t6024_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Olivia Molloy Training Services",
+     "invoice_no": "019",
+     "planted_invoice_no": "019",
+     "amount": 750.0,
+     "ids": [
+      "t6025_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "175-177 Lower Addiscombe Road- Eeze Care London",
+     "invoice_no": "000174317-Aug-2026-1665",
+     "planted_invoice_no": "000174317-Aug-2026-1665",
+     "amount": 9264.16,
+     "ids": [
+      "t6026_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Jaspers Catering Services",
+     "invoice_no": "026064",
+     "planted_invoice_no": "026064",
+     "amount": 632.85,
+     "ids": [
+      "t6027_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Plough Lane - Quo Vadis Trust",
+     "invoice_no": "000207517-Aug-2026-1665",
+     "planted_invoice_no": "000207517-Aug-2026-1665",
+     "amount": 1937.08,
+     "ids": [
+      "t6028_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Eltandia Hall Care Centre",
+     "invoice_no": "000252317-Aug-2026-1665",
+     "planted_invoice_no": "000252317-Aug-2026-1665",
+     "amount": 4019.24,
+     "ids": [
+      "t6029_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Swaay Child and Adolescent Services Limited",
+     "invoice_no": "726269",
+     "planted_invoice_no": "726269",
+     "amount": 21228.22,
+     "ids": [
+      "t6030_0",
+      "t6030_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Amelia House- Gold Care Services LTD",
+     "invoice_no": "000294917-Aug-2026-1665",
+     "planted_invoice_no": "000294917-Aug-2026-1665",
+     "amount": 5203.16,
+     "ids": [
+      "t6031_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Rainbow Fostering Services Ltd",
+     "invoice_no": "RF9760",
+     "planted_invoice_no": "RF9760",
+     "amount": 6901.43,
+     "ids": [
+      "t6032_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Beulah Junior EB00000017_",
+     "invoice_no": "13082026_EB00000017",
+     "planted_invoice_no": "13082026_EB00000017",
+     "amount": 513126.29,
+     "ids": [
+      "t6033_0",
+      "t6033_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Kentwood House",
+     "invoice_no": "000282217-Aug-2026-1665",
+     "planted_invoice_no": "000282217-Aug-2026-1665",
+     "amount": 4193.0,
+     "ids": [
+      "t6034_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Beere Electrical Services Ltd",
+     "invoice_no": "BESI10279",
+     "planted_invoice_no": "BESI10279",
+     "amount": 1500.0,
+     "ids": [
+      "t6035_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "St Marks Church of England Primary Academy (HAFP)",
+     "invoice_no": "HAFP 20082026",
+     "planted_invoice_no": "HAFP 20082026",
+     "amount": 3240.0,
+     "ids": [
+      "t6036_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "AW HR Investigations and Mediation Ltd",
+     "invoice_no": "INV-00051",
+     "planted_invoice_no": "INV-00051",
+     "amount": 7000.0,
+     "ids": [
+      "t6037_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "292 Crystal Palace Road - Garland Lodge",
+     "invoice_no": "000209217-Aug-2026-1665",
+     "planted_invoice_no": "000209217-Aug-2026-1665",
+     "amount": 7044.52,
+     "ids": [
+      "t6038_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Zipcar UK",
+     "invoice_no": "V-546253473-60",
+     "planted_invoice_no": "V-546253473-60",
+     "amount": 15778.51,
+     "ids": [
+      "t6039_0"
+     ],
+     "outcome": "flagged"
+    }
+   ]
+  },
+  "invoice_digit_swapped": {
+   "what": "Same amount, two digits of the invoice number swapped (a typing slip)",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 0,
+   "flagged": 16,
+   "missed": 24,
+   "seconds": 0.9,
+   "examples": [
+    {
+     "supplier": "Liberty Court- Active Care Group Supported Service",
+     "invoice_no": "000192417-Aug-2026-1665",
+     "planted_invoice_no": "001092417-Aug-2026-1665",
+     "amount": 5490.76,
+     "ids": [
+      "t7000_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "KEYS PCE LIMITED",
+     "invoice_no": "SGN0256951",
+     "planted_invoice_no": "SGN2056951",
+     "amount": 3957.15,
+     "ids": [
+      "t7001_0",
+      "t7001_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "The Acorns",
+     "invoice_no": "000248217-Aug-2026-1665",
+     "planted_invoice_no": "002048217-Aug-2026-1665",
+     "amount": 9092.92,
+     "ids": [
+      "t7002_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Facultatieve Technologies_",
+     "invoice_no": "INV-FTL-09503",
+     "planted_invoice_no": "INV-FTL-90503",
+     "amount": 5190.4,
+     "ids": [
+      "t7003_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "The Livity School_",
+     "invoice_no": "LIV0022",
+     "planted_invoice_no": "LIV0202",
+     "amount": 29340.0,
+     "ids": [
+      "t7004_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "160 Manor Road- Topaz Care and Support Company Lim",
+     "invoice_no": "000116107-Aug-2026-1659",
+     "planted_invoice_no": "001016107-Aug-2026-1659",
+     "amount": 526.32,
+     "ids": [
+      "t7005_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "27A Morland Avenue Parkhill Support Services Ltd",
+     "invoice_no": "000215317-Aug-2026-1665",
+     "planted_invoice_no": "002015317-Aug-2026-1665",
+     "amount": 5179.08,
+     "ids": [
+      "t7006_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Care2Rise Ltd",
+     "invoice_no": "3003",
+     "planted_invoice_no": "0303",
+     "amount": 36535.71,
+     "ids": [
+      "t7007_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Scott House",
+     "invoice_no": "000015717-Aug-2026-1665",
+     "planted_invoice_no": "000105717-Aug-2026-1665",
+     "amount": 4443.8,
+     "ids": [
+      "t7008_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Cornerstone Barristers",
+     "invoice_no": "INVMIM42",
+     "planted_invoice_no": "INVMIM24",
+     "amount": 500.0,
+     "ids": [
+      "t7009_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Woodham House Stanstead",
+     "invoice_no": "000252617-Aug-2026-1665",
+     "planted_invoice_no": "002052617-Aug-2026-1665",
+     "amount": 13730.12,
+     "ids": [
+      "t7010_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Bristol Reach Supported Living",
+     "invoice_no": "000207617-Aug-2026-1665",
+     "planted_invoice_no": "002007617-Aug-2026-1665",
+     "amount": 4142.96,
+     "ids": [
+      "t7011_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "KAT Transport Ltd",
+     "invoice_no": "KAT 26081",
+     "planted_invoice_no": "KAT 62081",
+     "amount": 1482.0,
+     "ids": [
+      "t7012_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Hayes Primary EB00000054_",
+     "invoice_no": "13082026_EB00000054",
+     "planted_invoice_no": "31082026_EB00000054",
+     "amount": 744005.41,
+     "ids": [
+      "t7013_0",
+      "t7013_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "97 Melfort Road- MHILD LIMITED",
+     "invoice_no": "000180117-Aug-2026-1665",
+     "planted_invoice_no": "001080117-Aug-2026-1665",
+     "amount": 5123.72,
+     "ids": [
+      "t7014_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Happy Living Care Limited",
+     "invoice_no": "000037705-Aug-2026-1656",
+     "planted_invoice_no": "000307705-Aug-2026-1656",
+     "amount": 1065.96,
+     "ids": [
+      "t7015_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Chroma Therapies Ltd",
+     "invoice_no": "CHR1004359",
+     "planted_invoice_no": "CHR0104359",
+     "amount": 540.0,
+     "ids": [
+      "t7016_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Clarendon Nursing Home",
+     "invoice_no": "000027317-Aug-2026-1665",
+     "planted_invoice_no": "000207317-Aug-2026-1665",
+     "amount": 4847.12,
+     "ids": [
+      "t7017_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "I & J Bushell Ltd",
+     "invoice_no": "05654",
+     "planted_invoice_no": "50654",
+     "amount": 8500.0,
+     "ids": [
+      "t7018_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "WILHELMINA HOUSE",
+     "invoice_no": "000008311-Aug-2026-1661",
+     "planted_invoice_no": "000080311-Aug-2026-1661",
+     "amount": 4660.0,
+     "ids": [
+      "t7019_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Passmores House",
+     "invoice_no": "000004611-Aug-2026-1661",
+     "planted_invoice_no": "000040611-Aug-2026-1661",
+     "amount": 4576.0,
+     "ids": [
+      "t7020_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Crownwise Limited St Andrews",
+     "invoice_no": "000262317-Aug-2026-1665",
+     "planted_invoice_no": "002062317-Aug-2026-1665",
+     "amount": 4011.92,
+     "ids": [
+      "t7021_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Hydon Hill - Care Home with Nursing Physical Disab",
+     "invoice_no": "000002625-Aug-2026-1672",
+     "planted_invoice_no": "000020625-Aug-2026-1672",
+     "amount": 10158.12,
+     "ids": [
+      "t7022_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Haven Care- Streatham - DPS",
+     "invoice_no": "000028607-Aug-2026-1659",
+     "planted_invoice_no": "000208607-Aug-2026-1659",
+     "amount": 733.6,
+     "ids": [
+      "t7023_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "201 Church Road - Quo Vadis Trust",
+     "invoice_no": "000201217-Aug-2026-1665",
+     "planted_invoice_no": "002001217-Aug-2026-1665",
+     "amount": 1637.96,
+     "ids": [
+      "t7024_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Linden Grove Roas - MHILD Ltd",
+     "invoice_no": "000298917-Aug-2026-1665",
+     "planted_invoice_no": "002098917-Aug-2026-1665",
+     "amount": 4957.44,
+     "ids": [
+      "t7025_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Abel living(GRS)",
+     "invoice_no": "GRS August 2026",
+     "planted_invoice_no": "GRS August 0226",
+     "amount": 1311.44,
+     "ids": [
+      "t7026_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Red Court Care Home",
+     "invoice_no": "000053217-Aug-2026-1665",
+     "planted_invoice_no": "000503217-Aug-2026-1665",
+     "amount": 5200.0,
+     "ids": [
+      "t7027_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Ayer Associates Ltd",
+     "invoice_no": "26-0248",
+     "planted_invoice_no": "62-0248",
+     "amount": 832.07,
+     "ids": [
+      "t7028_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Eversley Medical Centre_",
+     "invoice_no": "H83020-Q1-26-27",
+     "planted_invoice_no": "H38020-Q1-26-27",
+     "amount": 937.69,
+     "ids": [
+      "t7029_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Water lane - Barnardos",
+     "invoice_no": "000229217-Aug-2026-1665",
+     "planted_invoice_no": "002029217-Aug-2026-1665",
+     "amount": 45299.8,
+     "ids": [
+      "t7030_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Grecian Court- Lone Care Services Ltd",
+     "invoice_no": "000285717-Aug-2026-1665",
+     "planted_invoice_no": "002085717-Aug-2026-1665",
+     "amount": 4235.48,
+     "ids": [
+      "t7031_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Krinkels UK Limited",
+     "invoice_no": "1115889",
+     "planted_invoice_no": "1151889",
+     "amount": 43832.56,
+     "ids": [
+      "t7032_0",
+      "t7032_1"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "ZI Property Solutions Ltd",
+     "invoice_no": "120 INVOICE",
+     "planted_invoice_no": "210 INVOICE",
+     "amount": 113272.0,
+     "ids": [
+      "t7033_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Court Lodge",
+     "invoice_no": "000140917-Aug-2026-1665",
+     "planted_invoice_no": "001040917-Aug-2026-1665",
+     "amount": 7158.6,
+     "ids": [
+      "t7034_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Halfords Ltd",
+     "invoice_no": "1800005654",
+     "planted_invoice_no": "8100005654",
+     "amount": 1355.0,
+     "ids": [
+      "t7035_0"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "3 Riverside Drive- Grace of His Glory LTD",
+     "invoice_no": "000195917-Aug-2026-1665",
+     "planted_invoice_no": "001095917-Aug-2026-1665",
+     "amount": 4132.88,
+     "ids": [
+      "t7036_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Hunters Lodge",
+     "invoice_no": "000000517-Aug-2026-1665",
+     "planted_invoice_no": "000005017-Aug-2026-1665",
+     "amount": 13541.04,
+     "ids": [
+      "t7037_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Ozumba Training and Consultancy Services Limited T/A Eminent Domiciliary Care Agency",
+     "invoice_no": "EMT080",
+     "planted_invoice_no": "EMT800",
+     "amount": 56173.59,
+     "ids": [
+      "t7038_0",
+      "t7038_1",
+      "t7038_2",
+      "t7038_3"
+     ],
+     "outcome": "flagged"
+    },
+    {
+     "supplier": "Coombe Road",
+     "invoice_no": "000016917-Aug-2026-1665",
+     "planted_invoice_no": "000106917-Aug-2026-1665",
+     "amount": 8503.28,
+     "ids": [
+      "t7039_0"
+     ],
+     "outcome": "missed"
+    }
+   ]
+  },
+  "control_new_bill": {
+   "what": "Control: same supplier and amount but a NEW invoice number (a genuine second bill)",
+   "days_after_first": 28,
+   "planted": 40,
+   "held": 0,
+   "flagged": 0,
+   "missed": 40,
+   "seconds": 0.9,
+   "examples": [
+    {
+     "supplier": "LimeTree Care Services Limited",
+     "invoice_no": "22-AA",
+     "planted_invoice_no": "NEWBILL447745",
+     "amount": 3220.5,
+     "ids": [
+      "t8000_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Denhan International Ltd (GRS)",
+     "invoice_no": "GRSN August 2026 Q",
+     "planted_invoice_no": "NEWBILL891138",
+     "amount": 2023.76,
+     "ids": [
+      "t8001_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Vista Sports Development",
+     "invoice_no": "000044517-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL193163",
+     "amount": 873.56,
+     "ids": [
+      "t8002_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Ingeus UK Ltd",
+     "invoice_no": "UINV-106558",
+     "planted_invoice_no": "NEWBILL455276",
+     "amount": 188509.22,
+     "ids": [
+      "t8003_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Aspire Care Services Ltd - DPS",
+     "invoice_no": "000124826-Aug-2026-1673",
+     "planted_invoice_no": "NEWBILL780347",
+     "amount": 676.48,
+     "ids": [
+      "t8004_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Frontier Support Services Limited - 27-29 Brighton",
+     "invoice_no": "000235917-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL182669",
+     "amount": 2261.56,
+     "ids": [
+      "t8005_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Elm Court School_",
+     "invoice_no": "179-ELM",
+     "planted_invoice_no": "NEWBILL544167",
+     "amount": 86728.08,
+     "ids": [
+      "t8006_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "3 The Droveway",
+     "invoice_no": "000143817-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL891153",
+     "amount": 7983.68,
+     "ids": [
+      "t8007_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Rokewood Court",
+     "invoice_no": "000269117-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL423507",
+     "amount": 6591.28,
+     "ids": [
+      "t8008_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "London Grid for Learning_",
+     "invoice_no": "2020031161",
+     "planted_invoice_no": "NEWBILL177792",
+     "amount": 6495.0,
+     "ids": [
+      "t8009_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "48 Valleyfield Road - Wawcare Support Ltd",
+     "invoice_no": "000054714-Aug-2026-1664",
+     "planted_invoice_no": "NEWBILL637044",
+     "amount": 659.62,
+     "ids": [
+      "t8010_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "FOSTERING FOR YOU LIMITED",
+     "invoice_no": "3519",
+     "planted_invoice_no": "NEWBILL916819",
+     "amount": 4011.27,
+     "ids": [
+      "t8011_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "INSPIRE CHILDREN & YP SERVICES LTD",
+     "invoice_no": "AA003",
+     "planted_invoice_no": "NEWBILL568609",
+     "amount": 1542.86,
+     "ids": [
+      "t8012_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Brigstock House",
+     "invoice_no": "000014317-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL356254",
+     "amount": 6221.48,
+     "ids": [
+      "t8013_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Kennedys Law LLP",
+     "invoice_no": "01-26-0069656/1/LON492",
+     "planted_invoice_no": "NEWBILL819450",
+     "amount": 533.25,
+     "ids": [
+      "t8014_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Sterling Practice LTD",
+     "invoice_no": "8642",
+     "planted_invoice_no": "NEWBILL262212",
+     "amount": 16513.75,
+     "ids": [
+      "t8015_0",
+      "t8015_1"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Prime UK Management Ltd (GRS)",
+     "invoice_no": "GRS August 2026 BU",
+     "planted_invoice_no": "NEWBILL420176",
+     "amount": 1291.98,
+     "ids": [
+      "t8016_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Camberley Cottage",
+     "invoice_no": "000132317-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL552934",
+     "amount": 9392.92,
+     "ids": [
+      "t8017_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Quality Education Solutions Ltd T/A QES",
+     "invoice_no": "5676",
+     "planted_invoice_no": "NEWBILL440044",
+     "amount": 9461.0,
+     "ids": [
+      "t8018_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Albion Chambers (Bristol) Limited",
+     "invoice_no": "215461/WMH/2872",
+     "planted_invoice_no": "NEWBILL211320",
+     "amount": 1850.0,
+     "ids": [
+      "t8019_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Art Eat Events CIC",
+     "invoice_no": "2006",
+     "planted_invoice_no": "NEWBILL840508",
+     "amount": 4393.0,
+     "ids": [
+      "t8020_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Pearl Atlas Properties Ltd (GRS)",
+     "invoice_no": "GRS August 2026",
+     "planted_invoice_no": "NEWBILL638492",
+     "amount": 1979.08,
+     "ids": [
+      "t8021_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "E H Roberts Penet Limited",
+     "invoice_no": "43298",
+     "planted_invoice_no": "NEWBILL549673",
+     "amount": 1056.0,
+     "ids": [
+      "t8022_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Star Care UK Limited",
+     "invoice_no": "000021112-Aug-2026-1662",
+     "planted_invoice_no": "NEWBILL274025",
+     "amount": 679.0,
+     "ids": [
+      "t8023_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "ECCO Solutions Ltd",
+     "invoice_no": "C001 595",
+     "planted_invoice_no": "NEWBILL715569",
+     "amount": 3375.0,
+     "ids": [
+      "t8024_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Rear Studio",
+     "invoice_no": "000116917-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL147622",
+     "amount": 2928.48,
+     "ids": [
+      "t8025_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "West Lodge - Magic Life Ltd",
+     "invoice_no": "000003311-Aug-2026-1661",
+     "planted_invoice_no": "NEWBILL621941",
+     "amount": 2940.0,
+     "ids": [
+      "t8026_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Rhodehurst Limited (GRS)",
+     "invoice_no": "GRS August 2026 G",
+     "planted_invoice_no": "NEWBILL228369",
+     "amount": 1335.31,
+     "ids": [
+      "t8027_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Chequers Contract Services Limited",
+     "invoice_no": "57532",
+     "planted_invoice_no": "NEWBILL988663",
+     "amount": 683.17,
+     "ids": [
+      "t8028_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Coram Voice",
+     "invoice_no": "VIVC0011640",
+     "planted_invoice_no": "NEWBILL870616",
+     "amount": 14640.0,
+     "ids": [
+      "t8029_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Liquid Logic",
+     "invoice_no": "043658",
+     "planted_invoice_no": "NEWBILL779509",
+     "amount": 171758.89,
+     "ids": [
+      "t8030_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "6 Woodfield Close- Adelaide Care LTD",
+     "invoice_no": "000158817-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL878259",
+     "amount": 4927.28,
+     "ids": [
+      "t8031_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Ideagen Huddle Ltd",
+     "invoice_no": "INV19-00000478",
+     "planted_invoice_no": "NEWBILL264190",
+     "amount": 13483.2,
+     "ids": [
+      "t8032_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "The Elms Care Home",
+     "invoice_no": "000042117-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL958513",
+     "amount": 3636.48,
+     "ids": [
+      "t8033_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Helping Hands Brentwood",
+     "invoice_no": "000027826-Aug-2026-1673",
+     "planted_invoice_no": "NEWBILL755555",
+     "amount": 2125.06,
+     "ids": [
+      "t8034_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Lakeside Nursing Home",
+     "invoice_no": "000345317-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL928566",
+     "amount": 6529.28,
+     "ids": [
+      "t8035_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Hemmet House",
+     "invoice_no": "000368417-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL161223",
+     "amount": 6071.24,
+     "ids": [
+      "t8036_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "102 Riverside Drive - Resumption Care Ltd",
+     "invoice_no": "000195017-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL398748",
+     "amount": 1469.08,
+     "ids": [
+      "t8037_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Care Management Group 18574",
+     "invoice_no": "000019117-Aug-2026-1665",
+     "planted_invoice_no": "NEWBILL631516",
+     "amount": 3443.48,
+     "ids": [
+      "t8038_0"
+     ],
+     "outcome": "missed"
+    },
+    {
+     "supplier": "Pinsent Masons",
+     "invoice_no": "6988691",
+     "planted_invoice_no": "NEWBILL141550",
+     "amount": 2156.0,
+     "ids": [
+      "t8039_0"
+     ],
+     "outcome": "missed"
+    }
+   ]
+  }
+ },
+ "real": {
+  "to_pay": 10604,
+  "paid_before": 9256,
+  "seconds": 0.9,
+  "held": [
+   {
+    "supplier": "Coram Voice",
+    "amount": "14640.00",
+    "invoice_numbers": "VIVC0011640, VIVC0011640A",
+    "reason": "same_invoice_letter_added",
+    "rows": [
+     "croydon-payments-aug-2026-paid.csv row 526",
+     "croydon-payment-run-sep-2026.csv row 240"
+    ]
+   }
+  ],
+  "flagged": [
+   {
+    "supplier": "Ansacare Fostering Agency Ltd",
+    "amount": "1771.43",
+    "invoice_numbers": "2354, 2534",
+    "reason": "invoice_numbers_one_slip_apart",
+    "rows": [
+     "croydon-payment-run-sep-2026.csv row 64",
+     "croydon-payment-run-sep-2026.csv row 6771"
+    ]
+   }
+  ],
+  "cleared": 2668
+ }
+}

@@ -139,6 +139,23 @@ def _is_date(digits: str) -> bool:
     return False
 
 
+def _drop_end_letter(inv: str) -> str:
+    """"VIVC0011640A" -> "VIVC0011640": a re-issued bill often gets one letter added at the end."""
+    return inv[:-1] if len(inv) >= 5 and inv[-1].isalpha() and inv[-2].isdigit() else inv
+
+
+def _one_swap_apart(a: str, b: str) -> bool:
+    """True when two invoice numbers differ only by two neighbouring characters swapped ("PKM2912" / "PKM9212"):
+    a common typing slip. Numbers that differ in any other way (12345 / 12346) are treated as different bills."""
+    if len(a) != len(b) or len(a) < 4 or a == b:
+        return False
+    d = [i for i in range(len(a)) if a[i] != b[i]]
+    return len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]]
+
+
+PENNY_SLIP = Decimal("1.00")  # one invoice paid twice with amounts this close: probably a typing slip, not a part payment
+
+
 def _months(item_or_row) -> set[int]:
     text = " ".join(str(item_or_row.get(k) or "") for k in ("invoice_no", "description")).lower()
     return {MONTH_WORDS[w] for w in re.findall(r"[a-z]+", text) if w in MONTH_WORDS}
@@ -240,6 +257,9 @@ def verify(records: list[dict], cand: dict, reg: Register | None = None) -> dict
             return {"verdict": "rejected", "reason": "regular_payment"}
         if len(amts) > 1:
             return {"verdict": "rejected", "reason": "different_amounts"}
+        # The same number with one letter added at the end ("…-1666" and "…-1666A"): a re-issued bill, not a new one.
+        if len({_drop_end_letter(_inv({"invoice_no": n})) for n in cand["invoice_numbers"]}) == 1:
+            return {"verdict": "likely_duplicate", "reason": "same_invoice_letter_added"}
         # "288404 / 1060_AMA" and "288404 / INV31479JM1": a shared case number, each with its own
         # invoice number, so two bills. "VIVC0011640" and "VIVC0011640A": nothing else tells them apart.
         extra = [_extra_numbers(n, _core(n)) for n in cand["invoice_numbers"]]
@@ -250,6 +270,9 @@ def verify(records: list[dict], cand: dict, reg: Register | None = None) -> dict
         return {"verdict": "likely_duplicate", "reason": "same_invoice_typed_differently"}
     if cand["rule"] == "same_invoice":
         if len(amts) > 1:
+            if max(amts) - min(amts) <= PENNY_SLIP and min(amts) >= MIN_AMOUNT:
+                # Pence apart on one invoice: more likely a typing slip than a part payment. A person checks.
+                return {"verdict": "needs_human_review", "reason": "amounts_pence_apart"}
             # Different amounts on one invoice number: usually one invoice split across budgets or part payments.
             return {"verdict": "rejected", "reason": "split_across_lines"}
         if any(w in _text(r) for r in rows for w in RECURRING_WORDS):
@@ -262,6 +285,10 @@ def verify(records: list[dict], cand: dict, reg: Register | None = None) -> dict
     if cand["recurrence"]["regular"]:
         return {"verdict": "rejected", "reason": "regular_payment"}
     if len(cand["invoice_numbers"]) >= 2 and len(cand["invoice_numbers"]) == len(groups):
+        nums = [re.sub(r"[^A-Za-z0-9]", "", n).upper() for n in cand["invoice_numbers"]]  # as typed, zeros kept
+        if any(_one_swap_apart(a, b) for i, a in enumerate(nums) for b in nums[i + 1:]):
+            # "PKM2912" and "PKM9212": the same bill with two digits swapped when it was typed in. A person checks.
+            return {"verdict": "needs_human_review", "reason": "invoice_numbers_one_slip_apart"}
         # Each payment carries its own invoice number: separate bills as far as the register shows.
         return {"verdict": "rejected", "reason": "different_invoice_numbers"}
     if any(w in _text(r) for r in rows for w in RECURRING_WORDS):

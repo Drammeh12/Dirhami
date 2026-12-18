@@ -1191,5 +1191,6 @@
  "home2.k_held": "Bloqués avant paiement",
  "home2.pay_t": "Vérification du lot de paiements",
  "home2.pay_body": "{pay} paiements sur le point de partir ont été comparés à {paid} paiements déjà faits. {held} bloqués pour vérification par une personne. {cleared} cas semblables ont été écartés, chacun avec une raison.",
- "home2.pay_note": "Aucun relevé bancaire n'a été chargé pour cette vérification, il n'y a donc pas de solde bancaire à afficher."
+ "home2.pay_note": "Aucun relevé bancaire n'a été chargé pour cette vérification, il n'y a donc pas de solde bancaire à afficher.",
+ "f.payment_needs_review.why": "Les paiements du {payment_dates} peuvent être une seule facture payée deux fois, ou deux factures distinctes (numéros de facture : {invoice_numbers}). Ils se ressemblent sans être identiques : une charge régulière comme un loyer, deux factures sous un même numéro de dossier, ou une faute de frappe dans le montant ou le numéro de facture. Une personne qui connaît le fournisseur doit confirmer."
 }

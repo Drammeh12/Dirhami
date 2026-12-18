@@ -1225,7 +1225,7 @@
  "f.possible_duplicate_payment.title": "{party} was paid {amount} twice within {days} days",
  "f.possible_duplicate_payment.why": "The payments on {payment_dates} have the same supplier and amount but no shared invoice number, and this supplier is not paid this amount regularly in the register. Check both against their invoices.",
  "f.payment_needs_review.title": "Repeated payment of {amount} to {party} needs a person to check",
- "f.payment_needs_review.why": "The payments on {payment_dates} may be one bill paid twice, or two separate bills: a regular charge such as rent, or two bills under one case number. Someone who knows the contract should confirm.",
+ "f.payment_needs_review.why": "The payments on {payment_dates} may be one bill paid twice, or two separate bills (invoice numbers: {invoice_numbers}). They look close but not identical: a regular charge such as rent, two bills under one case number, or a typing slip in the amount or invoice number. Someone who knows the supplier should confirm.",
  "step.check_payment_and_recover": "Pull both invoices and their approvals. If it was paid twice, ask the supplier for a refund or a credit.",
  "step.confirm_payment_is_regular": "Ask the budget holder whether this is a regular payment under a contract.",
  "verdict.likely_duplicate": "Likely duplicate",
