@@ -289,6 +289,8 @@ class Orchestrator(Agent):
         for k, empty in (("recon", {}), ("vat", {"lines": [], "return": {}}), ("analysis", {}), ("findings", []), ("sample", {})):
             run.setdefault(k, empty)
         run["summary"] = summarise(run, case.docs, case.records)
+        n_pay = sum(1 for r in case.records if r.get("to_pay"))
+        run["summary"].update({"to_pay": n_pay, "paid_before": len(case.records) - n_pay, "cleared": len(run.get("rejected") or [])})
         return run
 
 

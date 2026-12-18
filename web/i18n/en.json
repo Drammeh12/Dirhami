@@ -1305,5 +1305,14 @@
  "ai.test": "Test the AI connection",
  "ai.testing": "Asking each model a short question…",
  "ai.test_ok": "answered",
- "ai.test_none": "No AI key is set. Dirhami runs on its rules alone."
+ "ai.test_none": "No AI key is set. Dirhami runs on its rules alone.",
+ "act.task_pay": "Checked the payment run",
+ "home2.k_topay": "Payments checked",
+ "home2.k_topay_sub": "Against {n} already paid",
+ "home2.k_cleared": "Cleared by the Verifier",
+ "home2.k_cleared_sub": "Looked alike, let through with a reason",
+ "home2.k_held": "Held before paying",
+ "home2.pay_t": "Payment run check",
+ "home2.pay_body": "{pay} payments about to go out were compared with {paid} payments already made. {held} held for a person to check. {cleared} look-alikes were cleared, each with a reason.",
+ "home2.pay_note": "No bank statement was uploaded for this check, so there is no bank balance to show."
 }

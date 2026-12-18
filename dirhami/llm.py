@@ -109,6 +109,12 @@ def _post(url, headers, body):
         # The provider's own reason (quota, model name, bad request) goes to the server log; never the key.
         detail = e.read()[:300].decode("utf-8", "replace").replace("\n", " ")
         raise RuntimeError(f"HTTP {e.code}: {detail}") from None
+    except TimeoutError:
+        raise RuntimeError("HTTP 504: no reply in time") from None
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, TimeoutError) or "timed out" in str(e.reason):
+            raise RuntimeError("HTTP 504: no reply in time") from None
+        raise
 
 
 _resting: dict[str, float] = {}  # provider -> time until which it is skipped after every model was busy
@@ -136,6 +142,10 @@ def _openai(cfg: dict, body: dict) -> dict:
             except RuntimeError as ex:
                 last = ex
                 msg = str(ex)
+                if msg.startswith("HTTP 504: no reply"):
+                    # Waiting again (or on a backup) would hold every step up: rest this provider now.
+                    _resting[cfg["name"]] = time.time() + REST_SECONDS
+                    raise
                 if attempt == 0 and i == 0 and msg.startswith(RETRY_CODES):
                     time.sleep(2)
                     continue

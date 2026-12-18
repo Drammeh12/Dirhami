@@ -29,6 +29,9 @@ class Fake(BaseHTTPRequestHandler):
             CALLS.append(("busy", req.get("model")))
             body = b'{"error": {"code": 503, "message": "This model is currently experiencing high demand.", "status": "UNAVAILABLE"}}'
             self.send_response(503); self.end_headers(); self.wfile.write(body); return
+        if self.path.startswith("/slow"):
+            CALLS.append(("slow", req.get("model")))
+            import time as _t; _t.sleep(1.5); self.send_response(503); self.end_headers(); return
         if self.path.startswith("/broken"):
             CALLS.append(("broken", req.get("model")))
             self.send_response(429); self.end_headers(); return
@@ -109,6 +112,18 @@ class AiAgents(unittest.TestCase):
         self.assertEqual(r[1]["name"], "Gemini")
         self.assertEqual(r[1]["model"], "gemini-2.5-flash-lite")      # the backup answered
         self.assertEqual(CALLS.count(("busy", "gemini-2.5-flash")), 2)  # asked once more, then moved on
+
+    def test_a_slow_provider_is_rested_at_once(self):
+        os.environ["DIRHAMI_GEMINI_BASE_URL"] = self.env["DIRHAMI_GROQ_BASE_URL"] + "/slow"
+        old = llm.TIMEOUT
+        llm.TIMEOUT = 0.5
+        try:
+            r1 = llm.complete("Reply.", "{}")
+            r2 = llm.complete("Reply.", "{}")
+        finally:
+            llm.TIMEOUT = old
+        self.assertEqual((r1[1]["name"], r2[1]["name"]), ("Groq", "Groq"))
+        self.assertEqual(sum(1 for c in CALLS if c[0] == "slow"), 1)  # one wait only, then skipped
 
     def test_every_gemini_model_busy_rests_it_and_groq_answers(self):
         r1 = llm.complete("Reply.", "{}")

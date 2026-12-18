@@ -469,7 +469,7 @@
     const ai = h("div", { class: "ai-card" }, h("span", { class: "ai-ic" }, icon("sparkle", "spark")),
       h("div", { class: "ai-txt" }, h("b", {}, t("side.powered")),
         h("span", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? t("ai.providers", { list: ((ME.ai && ME.ai.providers) || []).join(" → ") }) : t("app.model_off_hint") }, h("i"),
-          ME.model ? (ME.ai && ME.ai.providers && ME.ai.providers.length ? t("ai.on_with", { name: ME.ai.providers[0] }) : t("app.model_on")) : t("app.model_off"))));
+          ME.model ? (ME.ai && ME.ai.providers && ME.ai.providers.length ? t("ai.on_with", { name: ME.ai.providers.join(" + ") }) : t("app.model_on")) : t("app.model_off"))));
     const side = h("aside", { class: "side", id: "side" },
       h("div", { class: "side-top" }, link("/", h("img", { src: "/img/logo-light.png", alt: "Dirhami" }), "brand"),
         h("button", { class: "icon-btn close-side", "aria-label": t("app.close"), onclick: () => document.body.classList.remove("nav-open") }, icon("close"))),
@@ -957,6 +957,8 @@
       })) : h("p", { class: "muted small" }, t("home2.no_activity")));
   }
 
+  function num(n) { return Number(n || 0).toLocaleString(LANG === "ar" ? "ar-AE" : LANG); }
+
   async function overview() {
     const R = E.run, S = R ? R.summary : null;
     const live = E.justRan; E.justRan = false;
@@ -974,13 +976,26 @@
         S && S.findings !== null && S.findings !== undefined ? t("home2.k_issues_sub", { n: S.high, amount: money(S.at_stake) }) : t("home2.k_issues_none"), null, `/app/e/${E.id}/findings`),
       kcard("reports", "green", t("home2.k_reports"), String((S && S.findings !== null && S.findings !== undefined ? 3 : 0) + letters.length),
         t("home2.k_reports_sub", { n: letters.length }), null, `/app/e/${E.id}/reports`));
+    // A payment-run check has no bank statement: show what it checked instead of empty bank boxes.
+    const payOnly = !!(S && !S.bank_lines && S.to_pay);
+    const payCards = payOnly ? h("div", { class: "kgrid" },
+      kcard("reports", "blue", t("home2.k_topay"), num(S.to_pay), t("home2.k_topay_sub", { n: num(S.paid_before) }), null, `/app/e/${E.id}/records`),
+      kcard("check", "teal", t("home2.k_cleared"), num(S.cleared), t("home2.k_cleared_sub"), null, `/app/e/${E.id}/findings`),
+      kcard("shield", "violet", t("home2.k_held"), S.findings, t("home2.k_issues_sub", { n: S.high, amount: money(S.at_stake) }), null, `/app/e/${E.id}/findings`),
+      kcard("reports", "green", t("home2.k_reports"), String(3 + letters.length), t("home2.k_reports_sub", { n: letters.length }), null, `/app/e/${E.id}/reports`)) : null;
+    const payPanel = payOnly ? h("div", { class: "panel chart-panel" }, h("div", { class: "panel-head" }, h("h2", {}, icon("shield"), t("home2.pay_t")),
+      h("span", { class: "chip" }, fdate(E.eng.period_start), " – ", fdate(E.eng.period_end))),
+      h("p", {}, t("home2.pay_body", { pay: num(S.to_pay), paid: num(S.paid_before), held: S.findings, cleared: num(S.cleared) })),
+      h("p", { class: "small muted" }, t("home2.pay_note"))) : null;
     const chart = h("div", { class: "panel chart-panel" }, h("div", { class: "panel-head" }, h("h2", {}, icon("chart"), t("home2.chart_t")),
       h("span", { class: "chip" }, fdate(E.eng.period_start), " – ", fdate(E.eng.period_end))), balanceChart(series));
     const act = await recentActivity();
-    const out = [welcome(S), cards, h("div", { class: "dash-cols" }, chart, act), taskBar()];
+    const brief = R && R.briefing ? h("div", { class: "panel ai-brief" }, h("div", { class: "ai-head" }, icon("sparkle"), h("h2", {}, t("ai.briefing_t"))),
+      h("p", {}, bdi(R.briefing.text)), h("p", { class: "tiny muted" }, t("ai.briefing_note", { by: R.briefing.by }))) : null;
+    const out = [welcome(S)];
+    if (brief) out.push(brief);
+    out.push(payOnly ? payCards : cards, h("div", { class: "dash-cols" }, payOnly ? payPanel : chart, act), taskBar());
     if (R) {
-      if (R.briefing) out.push(h("div", { class: "panel ai-brief" }, h("div", { class: "ai-head" }, icon("sparkle"), h("h2", {}, t("ai.briefing_t"))),
-        h("p", {}, bdi(R.briefing.text)), h("p", { class: "tiny muted" }, t("ai.briefing_note", { by: R.briefing.by }))));
       out.push(nextSteps(R));
       out.push(h("div", { class: "cols" },
         h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.trace_title")), h("p", { class: "small muted" }, t("ov.last_run", { when: when(R.at) }), R.task ? [" · ", t("task.name_" + R.task)] : null), traceList(R.trace, live)),

@@ -1182,5 +1182,14 @@
  "ai.test": "Tester la connexion IA",
  "ai.testing": "Une courte question à chaque modèle…",
  "ai.test_ok": "a répondu",
- "ai.test_none": "Aucune clé IA n'est définie. Dirhami fonctionne avec ses règles seules."
+ "ai.test_none": "Aucune clé IA n'est définie. Dirhami fonctionne avec ses règles seules.",
+ "act.task_pay": "Vérifié le lot de paiements",
+ "home2.k_topay": "Paiements vérifiés",
+ "home2.k_topay_sub": "Comparés à {n} déjà payés",
+ "home2.k_cleared": "Écartés par le Vérificateur",
+ "home2.k_cleared_sub": "Semblables, laissés passer avec une raison",
+ "home2.k_held": "Bloqués avant paiement",
+ "home2.pay_t": "Vérification du lot de paiements",
+ "home2.pay_body": "{pay} paiements sur le point de partir ont été comparés à {paid} paiements déjà faits. {held} bloqués pour vérification par une personne. {cleared} cas semblables ont été écartés, chacun avec une raison.",
+ "home2.pay_note": "Aucun relevé bancaire n'a été chargé pour cette vérification, il n'y a donc pas de solde bancaire à afficher."
 }
