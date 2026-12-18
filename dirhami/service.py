@@ -463,6 +463,7 @@ def run_analysis(sess, eid, task: str = "all") -> dict:
     ctx = _ctx(sess, eid)
     if not ctx["records"]:
         raise ValueError("no_records")
+    ctx["lang"] = (sess.get("user") or {}).get("lang") or "en"  # the AI briefing and second opinions are written in it
     org = sess["org"]["id"]
     run = agent.analyse_engagement(ctx, task, latest_run_raw(org, eid))
     rid = store.new_id("x")

@@ -1,36 +1,96 @@
-"""Optional language model for open questions.
+"""Language models for Dirhami's agents and its chat.
 
 Dirhami works fully without one: every figure is computed by deterministic tools.
-When a model is configured it is used to read questions and write answers, calling the
-same tools; it never receives the right to produce a figure on its own (see agent.py,
-where every number in its answer is checked against the tool results).
+When models are configured, the agents use them to plan, to give the Verifier a second
+opinion and to write the briefing, and the chat uses them to read questions and call tools.
+A model never produces a figure on its own: every number it writes is checked against the
+computed results first (agent.verify_numbers), and anything that fails is withheld.
 
-Two wire formats are supported, chosen by environment variables:
-  ANTHROPIC_API_KEY (+ DIRHAMI_MODEL)            Anthropic Messages API with tool use
-  DIRHAMI_LLM_BASE_URL + DIRHAMI_LLM_KEY (+ model) any OpenAI-compatible /chat/completions
-                                                  endpoint, for example an ObeyMe gateway
+Providers, tried in this order; if one fails or is out of quota, the next one answers:
+  ANTHROPIC_API_KEY (+ DIRHAMI_MODEL)                  Anthropic Messages API
+  GEMINI_API_KEY (+ DIRHAMI_GEMINI_MODEL)              Google Gemini, OpenAI-compatible endpoint
+  GROQ_API_KEY (+ DIRHAMI_GROQ_MODEL)                  Groq, OpenAI-compatible endpoint
+  DIRHAMI_LLM_BASE_URL + DIRHAMI_LLM_KEY (+ DIRHAMI_MODEL)  any OpenAI-compatible endpoint
+With no model named, Dirhami asks the provider which models it offers and picks a suitable one.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.request
 
 TIMEOUT = 40
+LAST_USED = {"name": None, "model": None}  # which provider answered the most recent call
+
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
+GROQ_BASE = "https://api.groq.com/openai/v1"
+# When no model is named: the first available id matching these, in order.
+PREFER = {
+    "Gemini": [r"gemini-\d+(?:\.\d+)?-flash$", r"gemini-flash-latest$", r"gemini-\d+(?:\.\d+)?-pro$", r"gemini.*flash(?!.*(?:lite|image|tts|audio|live|embed))"],
+    "Groq": [r"openai/gpt-oss-120b$", r"llama-3\.3-70b-versatile$", r"gpt-oss-120b", r"70b"],
+}
+DEFAULT_MODEL = {"Gemini": "gemini-2.5-flash", "Groq": "llama-3.3-70b-versatile"}
+_models_cache: dict[str, str] = {}
+
+
+def _pick_model(name: str, base: str, key: str) -> str:
+    """Ask an OpenAI-compatible provider for its models once, and choose a good general one."""
+    if name in _models_cache:
+        return _models_cache[name]
+    chosen = DEFAULT_MODEL.get(name, "assistant")
+    try:
+        req = urllib.request.Request(base.rstrip("/") + "/models", headers={"authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 (fixed provider URL)
+            ids = [m.get("id", "").removeprefix("models/") for m in json.loads(r.read()).get("data", [])]
+        def version(i):
+            return tuple(int(x) for x in re.findall(r"\d+", i)[:2]) or (0,)
+        for pat in PREFER.get(name, []):
+            hits = sorted((i for i in ids if re.search(pat, i)), key=version, reverse=True)
+            if hits:
+                chosen = hits[0]
+                break
+    except Exception:  # noqa: BLE001 - the default name is used instead
+        pass
+    _models_cache[name] = chosen
+    return chosen
+
+
+def providers() -> list[dict]:
+    out = []
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        out.append({"kind": "anthropic", "name": "Claude", "url": os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com") + "/v1/messages",
+                    "key": os.environ["ANTHROPIC_API_KEY"], "model": os.environ.get("DIRHAMI_MODEL", "claude-sonnet-5-5")})
+    for name, env, base, menv in (("Gemini", "GEMINI_API_KEY", GEMINI_BASE, "DIRHAMI_GEMINI_MODEL"), ("Groq", "GROQ_API_KEY", GROQ_BASE, "DIRHAMI_GROQ_MODEL")):
+        base = os.environ.get(f"DIRHAMI_{name.upper()}_BASE_URL", base).rstrip("/")  # for tests or a private gateway
+        if os.environ.get(env):
+            out.append({"kind": "openai", "name": name, "base": base, "url": base + "/chat/completions", "key": os.environ[env],
+                        "model": os.environ.get(menv) or None})
+    if os.environ.get("DIRHAMI_LLM_BASE_URL") and os.environ.get("DIRHAMI_LLM_KEY"):
+        base = os.environ["DIRHAMI_LLM_BASE_URL"].rstrip("/")
+        out.append({"kind": "openai", "name": "Model", "base": base, "url": base + "/chat/completions",
+                    "key": os.environ["DIRHAMI_LLM_KEY"], "model": os.environ.get("DIRHAMI_MODEL", "assistant")})
+    return out
+
+
+def _model(cfg: dict) -> str:
+    if not cfg.get("model"):
+        cfg["model"] = _pick_model(cfg["name"], cfg["base"], cfg["key"])
+    return cfg["model"]
 
 
 def config() -> dict | None:
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return {"kind": "anthropic", "url": os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com") + "/v1/messages",
-                "key": os.environ["ANTHROPIC_API_KEY"], "model": os.environ.get("DIRHAMI_MODEL", "claude-sonnet-5-5")}
-    if os.environ.get("DIRHAMI_LLM_BASE_URL") and os.environ.get("DIRHAMI_LLM_KEY"):
-        return {"kind": "openai", "url": os.environ["DIRHAMI_LLM_BASE_URL"].rstrip("/") + "/chat/completions",
-                "key": os.environ["DIRHAMI_LLM_KEY"], "model": os.environ.get("DIRHAMI_MODEL", "assistant")}
-    return None
+    p = providers()
+    return p[0] if p else None
 
 
 def available() -> bool:
-    return config() is not None
+    return bool(providers())
+
+
+def describe() -> dict:
+    """For the app: which providers are set up, in the order they are tried (no keys)."""
+    return {"on": available(), "providers": [p["name"] for p in providers()]}
 
 
 def _post(url, headers, body):
@@ -39,12 +99,56 @@ def _post(url, headers, body):
         return json.loads(r.read())
 
 
+def complete(system: str, user: str, max_tokens: int = 700) -> tuple[str, dict] | None:
+    """One plain answer, no tools. Tries each provider in turn; None when every one fails."""
+    for cfg in providers():
+        try:
+            if cfg["kind"] == "anthropic":
+                resp = _post(cfg["url"], {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"},
+                             {"model": cfg["model"], "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": user}]})
+                text = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
+            else:
+                resp = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
+                             {"model": _model(cfg), "max_tokens": max_tokens, "temperature": 0.2,
+                              "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+                text = resp["choices"][0]["message"].get("content") or ""
+            used = {"name": cfg["name"], "model": cfg["model"]}
+            LAST_USED.update(used)
+            return text.strip(), used
+        except Exception:  # noqa: BLE001 - quota, network or format trouble: the next provider answers
+            continue
+    return None
+
+
+def complete_json(system: str, user: str, max_tokens: int = 700) -> tuple[dict, dict] | None:
+    """Like complete(), but the answer must be one JSON object; anything else counts as no answer."""
+    r = complete(system + "\nReply with one JSON object only, no other text.", user, max_tokens)
+    if not r:
+        return None
+    text, used = r
+    m = re.search(r"\{.*\}", text, re.S)
+    try:
+        obj = json.loads(m.group(0)) if m else None
+    except json.JSONDecodeError:
+        obj = None
+    return (obj, used) if isinstance(obj, dict) else None
+
+
 def chat(system: str, messages: list[dict], tools: list[dict], call_tool, max_rounds: int = 5) -> tuple[str, list[dict]]:
-    """Run a tool-using conversation. call_tool(name, args) -> (result_dict, trace_step).
-    Returns (final_text, tool_results_seen)."""
-    cfg = config()
-    if not cfg:
-        raise RuntimeError("no model configured")
+    """Run a tool-using conversation, on the first provider that answers.
+    call_tool(name, args) -> result_dict. Returns (final_text, tool_results_seen)."""
+    errors = []
+    for cfg in providers():
+        try:
+            out = _chat_one(cfg, system, messages, tools, call_tool, max_rounds)
+            LAST_USED.update({"name": cfg["name"], "model": cfg.get("model")})
+            return out
+        except Exception as ex:  # noqa: BLE001 - try the next provider
+            errors.append(f"{cfg['name']}: {type(ex).__name__}")
+    raise RuntimeError("no model answered: " + "; ".join(errors) if errors else "no model configured")
+
+
+def _chat_one(cfg: dict, system: str, messages: list[dict], tools: list[dict], call_tool, max_rounds: int) -> tuple[str, list[dict]]:
     seen = []
     if cfg["kind"] == "anthropic":
         msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
@@ -67,7 +171,7 @@ def chat(system: str, messages: list[dict], tools: list[dict], call_tool, max_ro
     msgs = [{"role": "system", "content": system}] + [{"role": m["role"], "content": m["content"]} for m in messages]
     for _ in range(max_rounds):
         resp = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
-                     {"model": cfg["model"], "messages": msgs, "max_tokens": 1200,
+                     {"model": _model(cfg), "messages": msgs, "max_tokens": 1200,
                       "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["schema"]}} for t in tools]})
         msg = resp["choices"][0]["message"]
         calls = msg.get("tool_calls") or []

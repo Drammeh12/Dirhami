@@ -222,7 +222,7 @@ class H(BaseHTTPRequestHandler):
         n = len(p)
         if p == ["me"] and method == "GET":
             return self.json(200, {**sess, "profile": svc.profile(sess), "setup": store.setting(sess["org"]["id"], "setup", None),
-                                   "model": llm.available(), "data_key_external": store.key_is_from_env(),
+                                   "model": llm.available(), "ai": llm.describe(), "data_key_external": store.key_is_from_env(),
                                    "orgs": auth.orgs_of(sess["user"]["id"])})
         if p == ["me", "org"] and method == "PUT":
             auth.switch_org(self.token(), sess["user"]["id"], self.data().get("org_id", ""))

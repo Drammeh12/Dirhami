@@ -468,7 +468,8 @@
     const items = NAV.map(([k, ic, label]) => navLink(engHref(k), ic, t(label), active === k, badge(k)));
     const ai = h("div", { class: "ai-card" }, h("span", { class: "ai-ic" }, icon("sparkle", "spark")),
       h("div", { class: "ai-txt" }, h("b", {}, t("side.powered")),
-        h("span", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? "" : t("app.model_off_hint") }, h("i"), ME.model ? t("app.model_on") : t("app.model_off"))));
+        h("span", { class: "model" + (ME.model ? " on" : ""), title: ME.model ? t("ai.providers", { list: ((ME.ai && ME.ai.providers) || []).join(" → ") }) : t("app.model_off_hint") }, h("i"),
+          ME.model ? (ME.ai && ME.ai.providers && ME.ai.providers.length ? t("ai.on_with", { name: ME.ai.providers[0] }) : t("app.model_on")) : t("app.model_off"))));
     const side = h("aside", { class: "side", id: "side" },
       h("div", { class: "side-top" }, link("/", h("img", { src: "/img/logo-light.png", alt: "Dirhami" }), "brand"),
         h("button", { class: "icon-btn close-side", "aria-label": t("app.close"), onclick: () => document.body.classList.remove("nav-open") }, icon("close"))),
@@ -851,7 +852,9 @@
   function traceList(steps, live) {
     return h("ol", { class: "trace" + (live ? " live" : "") }, steps.map((s, i) => h("li", { style: live ? `animation-delay:${i * 110}ms` : null },
       h("span", { class: "st " + s.status, "aria-hidden": "true" }, s.status === "done" ? "✓" : "!"),
-      h("div", {}, s.agent ? h("span", { class: "agent-tag" }, t("agent." + s.agent)) : null, h("b", {}, t("tool." + s.tool)), h("span", { class: "muted small" }, traceText(s))),
+      h("div", {}, s.agent ? h("span", { class: "agent-tag" }, t("agent." + s.agent)) : null,
+        s.by ? h("span", { class: "ai-tag", title: t("ai.tag_hint") }, icon("sparkle"), " ", t("ai.tag"), " · ", bdi(s.by)) : null,
+        h("b", {}, t("tool." + s.tool)), h("span", { class: "muted small" }, traceText(s))),
       h("span", { class: "ms" }, `${s.ms} ms`))));
   }
   function findingTitle(f) { return f.text ? f.text.title : f.type; }
@@ -962,6 +965,8 @@
     const act = await recentActivity();
     const out = [welcome(S), cards, h("div", { class: "dash-cols" }, chart, act), taskBar()];
     if (R) {
+      if (R.briefing) out.push(h("div", { class: "panel ai-brief" }, h("div", { class: "ai-head" }, icon("sparkle"), h("h2", {}, t("ai.briefing_t"))),
+        h("p", {}, bdi(R.briefing.text)), h("p", { class: "tiny muted" }, t("ai.briefing_note", { by: R.briefing.by }))));
       out.push(nextSteps(R));
       out.push(h("div", { class: "cols" },
         h("div", {}, h("div", { class: "panel" }, h("h2", {}, t("ov.trace_title")), h("p", { class: "small muted" }, t("ov.last_run", { when: when(R.at) }), R.task ? [" · ", t("task.name_" + R.task)] : null), traceList(R.trace, live)),
@@ -1271,6 +1276,10 @@
       h("h2", { style: "margin-top:10px" }, bdi(f.text.title)),
       Number(f.amount_aed) ? h("div", { class: "bigamt" }, bdi(money(f.amount_aed))) : null,
       h("h3", {}, t("fd.why")), h("p", {}, f.text.why),
+      f.ai_review ? h("div", { class: "ai-box " + f.ai_review.opinion, role: "note" },
+        h("div", { class: "ai-head" }, icon("sparkle"), h("b", {}, t("ai.second_opinion")), h("span", { class: "badge " + (f.ai_review.opinion === "agree" ? "teal" : "") }, t("ai." + f.ai_review.opinion))),
+        h("p", {}, bdi(f.ai_review.reason)),
+        h("p", { class: "tiny muted" }, t("ai.review_note", { by: f.ai_review.by }))) : null,
       h("h3", {}, t("fd.evidence")),
       h("div", { class: "thread" }, f.evidence.map((e) => h("div", { class: "ev" }, h("b", {}, t("role." + e.role)),
         h("div", {}, bdi(e.description || ""), e.reference ? [" · ", bdi(e.reference)] : null),

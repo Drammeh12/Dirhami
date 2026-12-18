@@ -35,6 +35,14 @@ Dirhami is a team of specialised agents sharing one case file (`dirhami/agents.p
 
 **An example of the agents working together** (a supplier payments register): the Discrepancy agent proposes payments that may have been made twice. The Verifier re-reads each pair from the original rows. When the same amount went to the same supplier twice without a shared invoice number, the Verifier asks the Discrepancy agent whether the supplier is paid that amount regularly; the Discrepancy agent checks the whole register and answers, and the Verifier then rejects the pair (monthly rent) or keeps it as a possible issue. A repeat that was later refunded, or one invoice split across two budget lines, is rejected with the reason recorded. Each finding ends as **likely duplicate**, **possible issue** or **needs human review**, never "fraud", with the rows that prove it.
 
+**Where the AI comes in** (`dirhami/ai.py`, `dirhami/llm.py`). With a language model connected, three agents use it, and each step is tagged **AI** with the model's name in the trace:
+
+- the **Orchestrator** explains in plain words why it chose these agents for this request;
+- the **Verifier** gives a second opinion on the findings a person reads first, from the original rows, and can say *unsure, check first*. It can only add caution: it never removes a finding, raises one or changes an amount;
+- the **Report** agent writes a short briefing for the person who decides, in their language.
+
+Every number a model writes is checked against the records first; an answer with a figure that is not in its sources is thrown away. Models are tried in order and the next one answers when one fails or is out of quota: set `GEMINI_API_KEY` and `GROQ_API_KEY` (and optionally `ANTHROPIC_API_KEY` or any OpenAI-compatible endpoint). With no model, or `DIRHAMI_AI_AGENTS=off`, the agents run on their rules alone and give the same findings, without the AI text.
+
 Every step and hand-off is shown to the user as the trace. Nothing runs on its own: the person chooses **Reconcile**, **Audit**, **Check VAT**, **Analyse** or **Do everything**, and nothing the agents propose happens without a person. Questions can be asked at any time in Ask Dirhami; with a language model connected, the model chooses the tools itself in a tool-use loop, under the figure guard below.
 
 ## Data used in the demonstration

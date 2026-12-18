@@ -722,3 +722,14 @@ table.t.team-t td { vertical-align:middle; }
 .pw-eye:hover { color: var(--ink, #0d1a3a); background: rgba(127, 140, 170, .12); }
 .pw-eye:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .pw-eye .ic { width: 20px; height: 20px; }
+
+/* Steps and notes written by a language model. */
+.ai-tag { display: inline-flex; align-items: center; gap: 2px; margin-inline-end: 6px; padding: 1px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: #efeafe; color: #4b2bb3; vertical-align: middle; }
+.ai-tag .ic { width: 12px; height: 12px; }
+.ai-box, .ai-brief { border: 1px solid #d9cffb; background: #f8f5ff; border-radius: var(--r-s); padding: 14px 16px; margin: 14px 0; }
+.ai-box.unsure { border-color: #f1c98a; background: #fff8ec; }
+.ai-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ai-head .ic { width: 18px; height: 18px; color: #5b36d6; }
+.ai-head h2 { margin: 0; }
+.ai-box p, .ai-brief p { margin: 4px 0; }

@@ -1272,5 +1272,21 @@
  "croydon.loading": "Checking 19,860 real payments…",
  "croydon.client": "London Borough of Croydon (public data)",
  "croydon.industry": "Local government (UK)",
- "croydon.engagement": "Payment run check, September 2026 (replay)"
+ "croydon.engagement": "Payment run check, September 2026 (replay)",
+ "tool.ai_plan": "Explained the plan",
+ "tool.ai_review": "Second opinion on the findings",
+ "tool.ai_briefing": "Wrote the briefing",
+ "trace.ai_plan": "{text}",
+ "trace.ai_review": "Read the original rows behind {n} findings; unsure about {unsure}. Advice only: nothing was removed or changed.",
+ "trace.ai_briefing": "A short briefing for the person who decides, with every figure checked against the records.",
+ "ai.tag": "AI",
+ "ai.tag_hint": "This step was done by a language model. Every figure it wrote was checked against the records first.",
+ "ai.second_opinion": "Second opinion from the Verifier's AI",
+ "ai.agree": "Agrees",
+ "ai.unsure": "Unsure: check first",
+ "ai.review_note": "Written by AI ({by}) from the original rows. Its figures were checked against the records. Advice only: a person decides.",
+ "ai.briefing_t": "Briefing",
+ "ai.briefing_note": "Written by the Report agent's AI ({by}). Every figure was checked against the records.",
+ "ai.on_with": "AI on: {name}",
+ "ai.providers": "Language models, tried in this order: {list}"
 }

@@ -1149,5 +1149,21 @@
  "croydon.loading": "Vérification de 19 860 paiements réels…",
  "croydon.client": "London Borough of Croydon (données publiques)",
  "croydon.industry": "Collectivité locale (Royaume-Uni)",
- "croydon.engagement": "Contrôle du lot de paiements, septembre 2026 (rejeu)"
+ "croydon.engagement": "Contrôle du lot de paiements, septembre 2026 (rejeu)",
+ "tool.ai_plan": "A expliqué le plan",
+ "tool.ai_review": "Deuxième avis sur les constats",
+ "tool.ai_briefing": "A rédigé la synthèse",
+ "trace.ai_plan": "{text}",
+ "trace.ai_review": "A lu les lignes d'origine de {n} constats ; doute sur {unsure}. Simple avis : rien n'a été supprimé ni modifié.",
+ "trace.ai_briefing": "Une courte synthèse pour la personne qui décide, chaque chiffre vérifié dans les données.",
+ "ai.tag": "IA",
+ "ai.tag_hint": "Cette étape a été faite par un modèle de langage. Chaque chiffre écrit a d'abord été vérifié dans les données.",
+ "ai.second_opinion": "Deuxième avis de l'IA du Vérificateur",
+ "ai.agree": "D'accord",
+ "ai.unsure": "Doute : à vérifier",
+ "ai.review_note": "Rédigé par l'IA ({by}) à partir des lignes d'origine. Ses chiffres ont été vérifiés. Simple avis : une personne décide.",
+ "ai.briefing_t": "Synthèse",
+ "ai.briefing_note": "Rédigée par l'IA de l'agent Rapport ({by}). Chaque chiffre a été vérifié dans les données.",
+ "ai.on_with": "IA active : {name}",
+ "ai.providers": "Modèles de langage, essayés dans cet ordre : {list}"
 }

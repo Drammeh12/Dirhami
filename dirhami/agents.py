@@ -25,7 +25,7 @@ import time
 from collections import Counter
 from datetime import date
 
-from . import analysis, findings as F, payments as P, recon, vat
+from . import ai as AI, analysis, findings as F, payments as P, recon, vat
 
 
 SHOWN_QUESTIONS = 3  # questions between agents shown one by one in the trace; the rest are counted
@@ -47,6 +47,8 @@ class Case:
         self.base, self.out, self.trace = base, {}, trace
         self.kinds = {k for x in self.docs for k in x.get("kinds", [])}
         self.rejected: list[dict] = []  # what the Verifier threw out, and why, kept for transparency
+        self.lang = ctx.get("lang") or "en"
+        self.ai = AI.Session(self.lang)  # the language model's part, when one is configured
 
     def get(self, key, empty):
         return self.out.get(key, self.base.get(key)) or empty
@@ -163,6 +165,23 @@ class VerifierAgent(Agent):
             case.handoff("verifier", "discrepancy", "more_questions", n=asked - SHOWN_QUESTIONS)
         return out
 
+    def second_opinions(self, case: Case, fs: list[dict]):
+        """With a language model: a second opinion on the findings a person will read first. It can only add caution."""
+        if not case.ai.on or not fs:
+            return
+        t0 = time.perf_counter()
+        ix = {r["id"]: r for r in case.records}
+        done, unsure, used = 0, 0, None
+        for f in sorted(fs, key=lambda x: -x.get("risk", 0))[:AI.MAX_REVIEWS]:
+            r = AI.review(case.ai, f, ix)
+            if not r:
+                continue
+            f["ai_review"], used = r
+            done += 1
+            unsure += r[0]["opinion"] == "unsure"
+        if used:
+            AI.step(case.trace, "verifier", "ai_review", t0, used, "trace.ai_review", n=done, unsure=unsure)
+
     def run(self, case: Case, fs: list[dict], cands: list[dict], discrepancy: DiscrepancyAgent):
         from .agent import _check_findings, validate
         n_before = len(fs) + len(cands)
@@ -172,6 +191,8 @@ class VerifierAgent(Agent):
             why = Counter(x["reason"] for x in case.rejected)
             case.handoff("verifier", "report", "rejected", n=len(case.rejected),
                          reasons=[{"reason": k, "n": v} for k, v in why.most_common()])
+
+        self.second_opinions(case, fs)
 
         def _totals():
             c = validate(case.records, case.out.get("recon") or {}, case.out.get("vat") or {}, case.out.get("analysis") or {})
@@ -195,6 +216,15 @@ class ReportAgent(Agent):
         V = case.get("vat", {})
         actions = self.step(case, "decide_next", lambda: decide_next(case.kinds, V, fs, checks, done), lambda a: {"code": "trace.decide_next",
                             "params": {"n": len(a), "letters": sum(1 for x in a if x["type"] == "draft_letter")}}) or []
+        case.briefing = None
+        if case.ai.on and (fs or case.rejected):
+            from .agent import finding_text
+            t0 = time.perf_counter()
+            texts = {f["id"]: finding_text(f, case.lang)["title"] for f in fs[:5]}
+            r = AI.briefing(case.ai, fs, case.rejected, checks, texts)
+            if r:
+                case.briefing = {"text": r[0], "by": AI.by(r[1])}
+                AI.step(case.trace, "report", "ai_briefing", t0, r[1], "trace.ai_briefing")
         return done, actions
 
 
@@ -227,6 +257,11 @@ class Orchestrator(Agent):
         self.step(case, "plan_work", lambda: plan_work(case.kinds), lambda P_: {"code": "trace.plan_work_missing" if P_["missing"] else "trace.plan_work",
                   "params": {"n": len(P_["possible"]), "missing": P_["missing"], "team": len(team)}})
         case.handoff("orchestrator", "team", "plan", agents=", ".join(team))
+        if case.ai.on:
+            t0 = time.perf_counter()
+            r = AI.plan(case.ai, case.task, case.kinds, team, plan_work(case.kinds)["missing"])
+            if r:
+                AI.step(case.trace, "orchestrator", "ai_plan", t0, r[1], "trace.ai_plan", text=r[0])
         self.documents.run(case)
         if "reconciliation" in team:
             self.recon.run(case)
@@ -248,7 +283,9 @@ class Orchestrator(Agent):
         done, actions = self.report.run(case, fs_all, checks)
         run = {**case.base, **case.out, "at": time.time(), "task": case.task, "fingerprint": case.fp, "done": done,
                "trace": case.trace.steps, "checks": checks, "actions": actions, "team": team,
-               "rejected": case.rejected if "discrepancy" in team else case.base.get("rejected", [])}
+               "rejected": case.rejected if "discrepancy" in team else case.base.get("rejected", []),
+               "briefing": getattr(case, "briefing", None) or (case.base.get("briefing") if "discrepancy" not in team else None),
+               "ai": {"used": case.ai.calls > 0, "on": case.ai.on or case.ai.calls > 0}}
         for k, empty in (("recon", {}), ("vat", {"lines": [], "return": {}}), ("analysis", {}), ("findings", []), ("sample", {})):
             run.setdefault(k, empty)
         run["summary"] = summarise(run, case.docs, case.records)
