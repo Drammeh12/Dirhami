@@ -733,3 +733,5 @@ table.t.team-t td { vertical-align:middle; }
 .ai-head .ic { width: 18px; height: 18px; color: #5b36d6; }
 .ai-head h2 { margin: 0; }
 .ai-box p, .ai-brief p { margin: 4px 0; }
+
+.lang .lglobe { width: 17px; height: 17px; flex: none; }

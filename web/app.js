@@ -202,7 +202,7 @@
     const ul = h("ul", { hidden: true, role: "menu" }, Object.entries(LANGS).map(([k, name]) =>
       h("li", {}, h("button", { role: "menuitem", lang: k, "aria-current": k === LANG ? "true" : "false", onclick: () => { store.set("dh_lang_set", "1"); setLang(k); } }, name))));
     const btn = h("button", { "aria-haspopup": "true", "aria-label": t("nav.language"), onclick: (e) => { e.stopPropagation(); ul.hidden = !ul.hidden; } },
-      h("span", { "aria-hidden": "true", class: "lglobe" }, "◐"), h("span", { class: "lname" }, LANGS[LANG]), h("span", { class: "lcode", "aria-hidden": "true" }, LANG.toUpperCase()));
+      icon("globe", "lglobe"), h("span", { class: "lname" }, LANGS[LANG]), h("span", { class: "lcode", "aria-hidden": "true" }, LANG.toUpperCase()));
     document.addEventListener("click", () => { ul.hidden = true; }, { once: true });
     return h("div", { class: "lang" + (dark ? " dark" : "") }, btn, ul);
   }
@@ -318,8 +318,10 @@
 
   // The product demo: the viewer chooses English or Arabic before it plays.
   function demoModal() {
-    // One demo, on the real Croydon data, in English with English captions.
-    const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: "/media/demo-en.mp4", lang: "en", "aria-label": t("demo.watch") });
+    // The demo on the real Croydon data. In Arabic: the app's Arabic screens with Arabic captions
+    // (the narration stays in English: there is no Arabic computer voice yet). Other languages get the English one.
+    const vl = LANG === "ar" ? "ar" : "en";
+    const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: `/media/demo-${vl}.mp4?v=2`, lang: vl, "aria-label": t("demo.watch") });
     const body = h("div", { class: "demo-pick" }, v, h("div", { class: "row", style: "justify-content:flex-end;margin-top:12px" },
       h("button", { class: "btn ghost small", type: "button", onclick: () => m.remove() }, t("app.close_video"))));
     const m = modal(t("demo.watch"), body);
@@ -384,6 +386,7 @@
 
   // ------------------------------------------------------------ application shell
   const ICONS = {
+    globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z",
     eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
     eyeoff: "M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2",
     home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -892,7 +895,7 @@
   const traceText = (s) => (s.summary ? t(s.summary.code, Object.fromEntries(Object.entries(s.summary.params || {}).map(([k, v]) =>
     [k, Array.isArray(v) ? v.map((x) => (x && typeof x === "object" && x.reason ? `${x.n} ${t("why." + x.reason)}` : L["kind." + x] ? t("kind." + x) : x)).join(", ")
       : k === "agents" ? String(v).split(", ").map((x) => (L["agent." + x] ? t("agent." + x) : x)).join(", ")
-      : k === "to" && L["agent." + v] ? t("agent." + v) : k === "amount" && /^-?\d+(\.\d+)?$/.test(String(v)) ? money(v) : v]))) : "");
+      : k === "to" && L["agent." + v] ? t("agent." + v) : (v === "yes" || v === "no") ? t("setup." + v).toLowerCase() : k === "amount" && /^-?\d+(\.\d+)?$/.test(String(v)) ? money(v) : v]))) : "");
   function traceList(steps, live) {
     return h("ol", { class: "trace" + (live ? " live" : "") }, steps.map((s, i) => h("li", { style: live ? `animation-delay:${i * 110}ms` : null },
       h("span", { class: "st " + s.status, "aria-hidden": "true" }, s.status === "done" ? "✓" : "!"),
