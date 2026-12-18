@@ -318,22 +318,15 @@
 
   // The product demo: the viewer chooses English or Arabic before it plays.
   function demoModal() {
-    const body = h("div", { class: "demo-pick" });
+    // One demo, on the real Croydon data, in English with English captions.
+    const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: "/media/demo-en.mp4", lang: "en", "aria-label": t("demo.watch") });
+    const body = h("div", { class: "demo-pick" }, v, h("div", { class: "row", style: "justify-content:flex-end;margin-top:12px" },
+      h("button", { class: "btn ghost small", type: "button", onclick: () => m.remove() }, t("app.close_video"))));
     const m = modal(t("demo.watch"), body);
     m.querySelector(".modal").classList.add("wide");
-    const play = (lang) => {
-      const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: `/media/demo-${lang}.mp4`, lang, "aria-label": t("demo.watch") });
-      body.replaceChildren(v, h("div", { class: "row", style: "justify-content:space-between;margin-top:12px" },
-        h("button", { class: "btn ghost small", type: "button", onclick: () => pick() }, t("demo.other_lang")),
-        h("button", { class: "btn ghost small", type: "button", onclick: () => m.remove() }, t("app.close_video"))));
-      v.play().catch(() => {});
-    };
-    const pick = () => body.replaceChildren(h("p", { class: "muted" }, t("demo.choose")),
-      h("div", { class: "lang-pick" }, [["en", "English", "demo.en_note"], ["ar", "العربية", "demo.ar_note"]].map(([k, name, note]) =>
-        h("button", { type: "button", class: "lang-card", lang: k, dir: k === "ar" ? "rtl" : "ltr", onclick: () => play(k) }, icon("play"), h("b", {}, name), h("span", {}, t(note))))),
-      h("p", { class: "tiny muted", style: "margin:12px 0 0" }, t("demo.note")));
-    pick();
+    v.play().catch(() => {});
   }
+
   function authCard(title, lead, form, foot) {
     const points = h("ul", { class: "auth-points" }, [1, 2, 3, 4].map((i) => h("li", {}, icon("check"), h("span", {}, t("auth.point" + i)))));
     return [topNav(null), h("main", { id: "main", class: "auth" }, h("div", { class: "card" }, h("h1", {}, title), lead ? h("p", { class: "muted" }, lead) : null, form, h("p", { class: "small muted", style: "margin:18px 0 0" }, foot)), points), trustStrip()];
