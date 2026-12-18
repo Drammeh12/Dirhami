@@ -22,6 +22,13 @@ class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("content-length") or 0)
         req = json.loads(self.rfile.read(n))
+        if (self.headers.get("user-agent") or "").startswith("Python-urllib"):
+            # What Groq's Cloudflare does to the default Python label
+            self.send_response(403); self.end_headers(); self.wfile.write(b"error code: 1010"); return
+        if self.path.startswith("/busy") and req.get("model") == "gemini-2.5-flash":
+            CALLS.append(("busy", req.get("model")))
+            body = b'{"error": {"code": 503, "message": "This model is currently experiencing high demand.", "status": "UNAVAILABLE"}}'
+            self.send_response(503); self.end_headers(); self.wfile.write(body); return
         if self.path.startswith("/broken"):
             CALLS.append(("broken", req.get("model")))
             self.send_response(429); self.end_headers(); return
@@ -79,7 +86,7 @@ class AiAgents(unittest.TestCase):
         cls.srv.shutdown()
 
     def setUp(self):
-        CALLS.clear(); llm._models_cache.clear()
+        CALLS.clear(); llm._models_cache.clear(); llm._resting.clear()
         self.saved = {k: os.environ.get(k) for k in [*self.env, "FAKE_INVENT", "DIRHAMI_AI_AGENTS"]}
         os.environ.update(self.env)
 
@@ -89,6 +96,27 @@ class AiAgents(unittest.TestCase):
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+
+    def test_busy_gemini_model_uses_a_backup_model(self):
+        base = self.env["DIRHAMI_GROQ_BASE_URL"]
+        os.environ["DIRHAMI_GEMINI_BASE_URL"] = base + "/busy"
+        os.environ["DIRHAMI_GEMINI_MODEL"] = "gemini-2.5-flash"
+        try:
+            r = llm.complete("Reply.", "{}")
+        finally:
+            os.environ.pop("DIRHAMI_GEMINI_MODEL", None)
+        self.assertIsNotNone(r)
+        self.assertEqual(r[1]["name"], "Gemini")
+        self.assertEqual(r[1]["model"], "gemini-2.5-flash-lite")      # the backup answered
+        self.assertEqual(CALLS.count(("busy", "gemini-2.5-flash")), 2)  # asked once more, then moved on
+
+    def test_every_gemini_model_busy_rests_it_and_groq_answers(self):
+        r1 = llm.complete("Reply.", "{}")
+        self.assertEqual(r1[1]["name"], "Groq")
+        n = len(CALLS)
+        r2 = llm.complete("Reply.", "{}")
+        self.assertEqual(r2[1]["name"], "Groq")
+        self.assertEqual(len(CALLS), n + 1)  # Gemini is skipped for a while: no waiting on it again
 
     def test_falls_back_to_the_second_provider_and_marks_ai_steps(self):
         run = agent.analyse_engagement(payments_ctx(), "pay")

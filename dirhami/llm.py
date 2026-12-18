@@ -16,6 +16,7 @@ With no model named, Dirhami asks the provider which models it offers and picks 
 from __future__ import annotations
 
 import json
+import time
 import os
 import re
 import urllib.error
@@ -32,6 +33,10 @@ PREFER = {
     "Groq": [r"openai/gpt-oss-120b$", r"llama-3\.3-70b-versatile$", r"gpt-oss-120b", r"70b"],
 }
 DEFAULT_MODEL = {"Gemini": "gemini-2.5-flash", "Groq": "llama-3.3-70b-versatile"}
+# When the chosen model is busy (503), rate-limited (429) or gone (404), these are tried next, in order.
+BACKUP_MODELS = {"Gemini": ["gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"], "Groq": ["llama-3.1-8b-instant"]}
+# Groq sits behind Cloudflare, which refuses the default "Python-urllib" label with "error code: 1010".
+USER_AGENT = "Dirhami/0.1 (+https://github.com/Drammeh12/Dirhami)"
 _models_cache: dict[str, str] = {}
 
 
@@ -41,7 +46,7 @@ def _pick_model(name: str, base: str, key: str) -> str:
         return _models_cache[name]
     chosen = DEFAULT_MODEL.get(name, "assistant")
     try:
-        req = urllib.request.Request(base.rstrip("/") + "/models", headers={"authorization": f"Bearer {key}"})
+        req = urllib.request.Request(base.rstrip("/") + "/models", headers={"authorization": f"Bearer {key}", "user-agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 (fixed provider URL)
             ids = [m.get("id", "").removeprefix("models/") for m in json.loads(r.read()).get("data", [])]
         def version(i):
@@ -95,7 +100,8 @@ def describe() -> dict:
 
 
 def _post(url, headers, body):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json", **headers}, method="POST")
+    req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                 headers={"content-type": "application/json", "user-agent": USER_AGENT, "accept": "application/json", **headers}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 (URL comes from the operator's settings)
             return json.loads(r.read())
@@ -103,6 +109,41 @@ def _post(url, headers, body):
         # The provider's own reason (quota, model name, bad request) goes to the server log; never the key.
         detail = e.read()[:300].decode("utf-8", "replace").replace("\n", " ")
         raise RuntimeError(f"HTTP {e.code}: {detail}") from None
+
+
+_resting: dict[str, float] = {}  # provider -> time until which it is skipped after every model was busy
+REST_SECONDS = 300
+RETRY_CODES = ("HTTP 503", "HTTP 429", "HTTP 500", "HTTP 502", "HTTP 504")
+
+
+def _openai(cfg: dict, body: dict) -> dict:
+    """Call an OpenAI-compatible provider. A busy model is asked once more after a short wait,
+    then the provider's backup models are tried. The model that answered is kept for next time."""
+    if _resting.get(cfg["name"], 0) > time.time():
+        raise RuntimeError("HTTP 503: was busy a moment ago, so it is skipped for a few minutes")
+    first = _model(cfg)
+    models = [first] + [m for m in BACKUP_MODELS.get(cfg["name"], []) if m != first]
+    last = None
+    for i, model in enumerate(models):
+        for attempt in range(2 if i == 0 else 1):
+            try:
+                resp = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"}, {**body, "model": model})
+                if model != first:
+                    print(f"[ai] {cfg['name']}: {first} was busy, {model} answered instead", flush=True)
+                    cfg["model"] = model
+                    _models_cache[cfg["name"]] = model
+                return resp
+            except RuntimeError as ex:
+                last = ex
+                msg = str(ex)
+                if attempt == 0 and i == 0 and msg.startswith(RETRY_CODES):
+                    time.sleep(2)
+                    continue
+                if not (msg.startswith(RETRY_CODES) or msg.startswith("HTTP 404")):
+                    raise  # a wrong key or a bad request: another model will not help
+                break
+    _resting[cfg["name"]] = time.time() + REST_SECONDS  # every model busy: let the next provider answer for a while
+    raise last
 
 
 def _log(name: str, ex: Exception):
@@ -126,8 +167,7 @@ def complete(system: str, user: str, max_tokens: int = 3000) -> tuple[str, dict]
                              {"model": cfg["model"], "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": user}]})
                 text = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
             else:
-                resp = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
-                             {"model": _model(cfg), "max_tokens": max_tokens, "temperature": 0.2,
+                resp = _openai(cfg, {"max_tokens": max_tokens, "temperature": 0.2,
                               "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
                 text = resp["choices"][0]["message"].get("content") or ""
             used = {"name": cfg["name"], "model": cfg["model"]}
@@ -150,8 +190,7 @@ def test_each() -> list[dict]:
                 _post(cfg["url"], {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"},
                       {"model": cfg["model"], "max_tokens": 20, "messages": [{"role": "user", "content": "Reply with OK."}]})
             else:
-                r = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
-                          {"model": _model(cfg), "max_tokens": 200, "messages": [{"role": "user", "content": "Reply with OK."}]})
+                r = _openai(cfg, {"max_tokens": 200, "messages": [{"role": "user", "content": "Reply with OK."}]})
                 r["choices"][0]["message"]
             out.append({"name": cfg["name"], "model": cfg.get("model"), "ok": True, "error": None})
         except Exception as ex:  # noqa: BLE001
@@ -216,8 +255,7 @@ def _chat_one(cfg: dict, system: str, messages: list[dict], tools: list[dict], c
         raise RuntimeError("too many tool rounds")
     msgs = [{"role": "system", "content": system}] + [{"role": m["role"], "content": m["content"]} for m in messages]
     for _ in range(max_rounds):
-        resp = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
-                     {"model": _model(cfg), "messages": msgs, "max_tokens": 4000,
+        resp = _openai(cfg, {"messages": msgs, "max_tokens": 4000,
                       "tools": [_fn(t) for t in tools]})
         msg = resp["choices"][0]["message"]
         calls = msg.get("tool_calls") or []
