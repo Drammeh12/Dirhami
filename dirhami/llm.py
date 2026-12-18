@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 
 TIMEOUT = 40
@@ -95,11 +96,28 @@ def describe() -> dict:
 
 def _post(url, headers, body):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json", **headers}, method="POST")
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 (URL comes from the operator's settings)
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 (URL comes from the operator's settings)
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        # The provider's own reason (quota, model name, bad request) goes to the server log; never the key.
+        detail = e.read()[:300].decode("utf-8", "replace").replace("\n", " ")
+        raise RuntimeError(f"HTTP {e.code}: {detail}") from None
 
 
-def complete(system: str, user: str, max_tokens: int = 700) -> tuple[str, dict] | None:
+def _log(name: str, ex: Exception):
+    print(f"[ai] {name} did not answer: {str(ex)[:300]}", flush=True)
+
+
+def _fn(t: dict) -> dict:
+    """An OpenAI-style function. A tool without arguments sends no parameters: Gemini refuses an empty object."""
+    f = {"name": t["name"], "description": t["description"]}
+    if (t.get("schema") or {}).get("properties"):
+        f["parameters"] = t["schema"]
+    return {"type": "function", "function": f}
+
+
+def complete(system: str, user: str, max_tokens: int = 3000) -> tuple[str, dict] | None:
     """One plain answer, no tools. Tries each provider in turn; None when every one fails."""
     for cfg in providers():
         try:
@@ -115,12 +133,13 @@ def complete(system: str, user: str, max_tokens: int = 700) -> tuple[str, dict] 
             used = {"name": cfg["name"], "model": cfg["model"]}
             LAST_USED.update(used)
             return text.strip(), used
-        except Exception:  # noqa: BLE001 - quota, network or format trouble: the next provider answers
+        except Exception as ex:  # noqa: BLE001 - quota, network or format trouble: the next provider answers
+            _log(cfg["name"], ex)
             continue
     return None
 
 
-def complete_json(system: str, user: str, max_tokens: int = 700) -> tuple[dict, dict] | None:
+def complete_json(system: str, user: str, max_tokens: int = 3000) -> tuple[dict, dict] | None:
     """Like complete(), but the answer must be one JSON object; anything else counts as no answer."""
     r = complete(system + "\nReply with one JSON object only, no other text.", user, max_tokens)
     if not r:
@@ -144,7 +163,8 @@ def chat(system: str, messages: list[dict], tools: list[dict], call_tool, max_ro
             LAST_USED.update({"name": cfg["name"], "model": cfg.get("model")})
             return out
         except Exception as ex:  # noqa: BLE001 - try the next provider
-            errors.append(f"{cfg['name']}: {type(ex).__name__}")
+            _log(cfg["name"], ex)
+            errors.append(f"{cfg['name']}: {str(ex)[:120]}")
     raise RuntimeError("no model answered: " + "; ".join(errors) if errors else "no model configured")
 
 
@@ -171,8 +191,8 @@ def _chat_one(cfg: dict, system: str, messages: list[dict], tools: list[dict], c
     msgs = [{"role": "system", "content": system}] + [{"role": m["role"], "content": m["content"]} for m in messages]
     for _ in range(max_rounds):
         resp = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
-                     {"model": _model(cfg), "messages": msgs, "max_tokens": 1200,
-                      "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["schema"]}} for t in tools]})
+                     {"model": _model(cfg), "messages": msgs, "max_tokens": 4000,
+                      "tools": [_fn(t) for t in tools]})
         msg = resp["choices"][0]["message"]
         calls = msg.get("tool_calls") or []
         if not calls:

@@ -210,7 +210,7 @@ INTENTS = [
     ("explain", r"\bwhy\b|\bexplain|\bhow did|\bshow me|لماذا|اشرح|وضح|كيف|pourquoi|expliqu|montre"),
     ("vat", r"\bvat\b|\btax\b|vat201|ضريبة|القيمة المضافة|\btva\b|impôt"),
     ("receivables", r"unpaid|owe|overdue|outstanding|receivable|debtor|غير مدفوع|متأخر|مستحق|المدينين|impayé|en retard|créance"),
-    ("duplicates", r"duplicate|twice|double|مكرر|مرتين|doublon|deux fois"),
+    ("duplicates", r"duplicate|twice|double|\bhold|before pay|already paid|payment run|مكرر|مرتين|أوقف|قبل الدفع|doublon|deux fois|bloquer|avant de payer"),
     ("cash", r"\bcash\b|forecast|liquidity|runway|سيولة|توقع|نقد|trésorerie|prévision"),
     ("sample", r"\bsample|sampling|test which|عينة|échantillon"),
     ("top", r"biggest|largest|most important|worst|priority|first|أكبر|أهم|plus important|prioritaire"),
@@ -219,7 +219,12 @@ INTENTS = [
 REF = re.compile(r"\b([A-Z]{1,6}-?[A-Z0-9]*-?\d{2,}(?:-\d+)*)\b", re.I)
 
 
+GREETING = re.compile(r"^\W*(hi|hello|hey|good (morning|afternoon|evening)|how are you|thanks?( you)?|thank you|salam|marhaba|مرحبا|السلام عليكم|أهلا|شكرا|bonjour|salut|merci)\b[\w\s,!.?]{0,20}$", re.I)
+
+
 def _intent(qtext: str) -> str:
+    if GREETING.search(qtext.strip()):
+        return "greet"
     for name, pat in INTENTS:
         if re.search(pat, qtext, re.I):
             return name
@@ -274,7 +279,7 @@ def answer(ctx: dict, run: dict | None, question: str, lang: str, history: list 
     tr.steps.append({"tool": "understand_request", "status": "done", "ms": 0,
                      "summary": {"code": "trace.intent", "params": {"intent": t(lang, "intent." + intent), "target": (target or {}).get("id")}}})
     det = _deterministic(ctx, run, intent, target, lang, tr)
-    if llm.available() and intent in ("unknown", "explain", "summary", "top", "reconcile"):
+    if llm.available() and intent in ("unknown", "explain", "summary", "top", "reconcile", "greet", "duplicates"):
         try:
             text, used = _with_model(ctx, run, question, lang, history or [], tr)
             ok, bad = verify_numbers(text, used + [det["text"]])
@@ -285,9 +290,16 @@ def answer(ctx: dict, run: dict | None, question: str, lang: str, history: list 
                 det["note"] = t(lang, "agent.withheld")
                 tr.steps.append({"tool": "verify_numbers", "status": "blocked", "ms": 0, "summary": {"code": "trace.withheld", "params": {"figures": ", ".join(bad[:3])}}})
         except Exception as e:  # noqa: BLE001
+            print(f"[ask] language model not used: {e}", flush=True)
             tr.steps.append({"tool": "language_model", "status": "failed", "ms": 0, "summary": {"code": "trace.failed", "params": {"error": type(e).__name__}}})
     det["trace"] = tr.steps
     return det
+
+
+def _help_key(run: dict) -> str:
+    """What I can help with, for what was uploaded: a payments check is not offered VAT or receivables."""
+    pay = {"hold_payment_already_paid", "check_payment_before_paying", "payment_needs_review"}
+    return "agent.help_pay" if run.get("task") == "pay" or any(f["type"] in pay for f in run.get("findings", [])) else "agent.help"
 
 
 def _deterministic(ctx, run, intent, target, lang, tr) -> dict:
@@ -337,7 +349,8 @@ def _deterministic(ctx, run, intent, target, lang, tr) -> dict:
         return {"text": t(lang, "agent.receivables", n=len(items), total=money(total, lang), list=lst or "—"),
                 "cites": [{"finding": x["id"], "records": x["records"]} for x in items], "actions": [{"type": "open_tab", "tab": "findings"}]}
     if intent == "duplicates":
-        items = [x for x in fs if x["type"] in ("duplicate_payment", "duplicate_invoice_number")]
+        items = [x for x in fs if x["type"] in ("duplicate_payment", "duplicate_invoice_number", "hold_payment_already_paid",
+                                                "check_payment_before_paying", "payment_needs_review", "likely_duplicate_payment", "possible_duplicate_payment")]
         if not items:
             return {"text": t(lang, "agent.no_duplicates"), "cites": [], "actions": []}
         ft = finding_text(items[0], lang)
@@ -356,13 +369,24 @@ def _deterministic(ctx, run, intent, target, lang, tr) -> dict:
         lst = "; ".join(f"{i['reference']} ({money(i['amount'], lang)})" for i in sm.get("items", [])[:8])
         return {"text": t(lang, "agent.sample", n=sm.get("sample_size", 0), population=sm.get("population", 0), coverage=sm.get("coverage", "0"), list=lst),
                 "cites": [], "actions": [{"type": "open_tab", "tab": "sample"}]}
+    if intent == "greet":
+        return {"text": t(lang, "agent.greet", client=ctx.get("client_name", "")) + "\n\n" + t(lang, _help_key(run)), "cites": [], "actions": []}
     if intent == "summary" or intent == "unknown":
         top = fs[0] if fs else None
-        text = t(lang, "agent.summary", docs=S["documents"], records=S["records"], client=ctx.get("client_name", ""), n=S["findings"], high=S["high"],
-                 medium=S["medium"], low=S["low"], top=finding_text(top, lang)["title"] if top else "—", at_stake=money(S["at_stake"], lang),
-                 recoverable=money(S["recoverable"], lang), vat=money(S["vat_payable"] or "0", lang), letters=S["letters_suggested"])
+        cur = S.get("currency") or "AED"
+        text = t(lang, "agent.summary_head", docs=S["documents"], records=S["records"], client=ctx.get("client_name", ""), n=S["findings"], high=S["high"],
+                 medium=S["medium"], low=S["low"], top=finding_text(top, lang)["title"] if top else "—", at_stake=money(S["at_stake"], lang, cur))
+        # Recoveries, VAT and letters only when this engagement has them, so a payments check is not padded with zeros.
+        if Decimal(str(S.get("recoverable") or 0)):
+            text += " " + t(lang, "agent.summary_recoverable", recoverable=money(S["recoverable"], lang, cur))
+        if Decimal(str(S.get("vat_payable") or 0)):
+            text += " " + t(lang, "agent.summary_vat", vat=money(S["vat_payable"], lang))
+        if S.get("letters_suggested"):
+            text += " " + t(lang, "agent.summary_letters", letters=S["letters_suggested"])
+        if run.get("rejected"):
+            text += "\n\n" + t(lang, "agent.summary_cleared", n=len(run["rejected"]))
         if intent == "unknown":
-            text = t(lang, "agent.help") + "\n\n" + text
+            text = t(lang, _help_key(run)) + "\n\n" + text
         return {"text": text, "cites": [{"finding": f["id"], "records": f["records"]} for f in fs[:3]], "actions": [{"type": "open_tab", "tab": "findings"}]}
     return {"text": t(lang, "agent.help"), "cites": [], "actions": []}
 
@@ -447,7 +471,7 @@ def verify_numbers(text: str, sources: list) -> tuple[bool, list[str]]:
 
 
 MODEL_TOOLS = [
-    {"name": "list_findings", "description": "List this engagement's findings with id, type, severity, risk, amount in AED and title.", "schema": {"type": "object", "properties": {}}},
+    {"name": "list_findings", "description": "List this engagement's findings with id, type, severity, risk, amount (in the records' currency) and title.", "schema": {"type": "object", "properties": {}}},
     {"name": "get_finding", "description": "One finding with its facts, evidence records and suggested next step.", "schema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}},
     {"name": "get_records", "description": "Source records (bank lines, ledger entries, invoices) by id.", "schema": {"type": "object", "properties": {"ids": {"type": "array", "items": {"type": "string"}}}, "required": ["ids"]}},
     {"name": "vat_summary", "description": "Draft VAT201 boxes and VAT issues.", "schema": {"type": "object", "properties": {}}},
@@ -487,7 +511,9 @@ def _with_model(ctx, run, question, lang, history, tr):
         f"({ {'en': 'English', 'ar': 'Arabic', 'fr': 'French'}[lang] }). Use the tools to look up facts. Every amount, date and reference "
         "you mention must be copied exactly from a tool result; never calculate, estimate or round a figure yourself. If the tools do not "
         "contain the answer, say so. Do not call anything fraud; call it a matter for investigation. Keep answers short and plain, and name "
-        "the records that support each statement. You assist professionals; you do not replace their judgement."
+        "the records that support each statement. You assist professionals; you do not replace their judgement. "
+        "You only help with this engagement's records and findings: answer a greeting briefly and say what you can help with; "
+        "for questions unrelated to these books, say politely that you only work on this engagement."
     )
     msgs = [{"role": m["role"], "content": m["text"]} for m in history[-6:] if m.get("role") in ("user", "assistant")]
     msgs.append({"role": "user", "content": question})

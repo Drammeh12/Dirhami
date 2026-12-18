@@ -1615,7 +1615,14 @@
       btn.disabled = false; msgs.scrollTop = msgs.scrollHeight;
     };
     const form = h("form", { class: "askbox", onsubmit: (e) => { e.preventDefault(); send(input.value); } }, input, btn);
-    const sugs = h("div", { class: "sugs" }, [1, 2, 3, 4, 5, 6].map((i) => h("button", { type: "button", onclick: () => send(t(`ask.suggest${i}`)) }, t(`ask.suggest${i}`))));
+    // Suggestions that fit what was uploaded: a payments check gets payment questions, not VAT or receivables.
+    const kinds = new Set((E.eng.documents || []).flatMap((d) => d.kinds || []));
+    const top = E.run && E.run.findings && E.run.findings[0];
+    const party = top && top.facts && top.facts.party;
+    const qs = kinds.size && [...kinds].every((k) => k === "payments")
+      ? [t("ask.pay1"), party ? t("ask.pay2", { party }) : null, t("ask.pay3"), t("ask.suggest1")].filter(Boolean)
+      : [1, 2, 3, 4, 5, 6].map((i) => t(`ask.suggest${i}`));
+    const sugs = h("div", { class: "sugs" }, qs.map((q) => h("button", { type: "button", onclick: () => send(q) }, q)));
     const box = h("div", { class: "chatbox" }, msgs.childElementCount ? null : h("div", { class: "chat-empty" }, icon("sparkle", "big"), h("p", {}, t("ask.empty"))), msgs, sugs, form);
     // Only the conversation scrolls; the page itself never moves on its own.
     setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; if (E.autoAsk) { const q = E.autoAsk; E.autoAsk = ""; send(q); } }, 30);
