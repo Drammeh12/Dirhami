@@ -46,6 +46,7 @@ class Session:
         self.calls += 1
         r = llm.complete_json(RULES + "\n" + system, user)
         if not r:
+            print("[ai] agent step: no usable answer from any model, so this run continues on rules", flush=True)
             self.on = False  # nobody answered: rules only for the rest of this run
             return None
         obj, used = r
@@ -53,9 +54,11 @@ class Session:
         for k in text_keys:
             v = obj.get(k)
             if not isinstance(v, str) or not v.strip():
+                print(f"[ai] {used['name']} answered without the '{k}' field; answer not used", flush=True)
                 return None
-            ok, _bad = verify_numbers(v, sources)
+            ok, bad = verify_numbers(v, sources)
             if not ok:
+                print(f"[ai] {used['name']} wrote figures not in the records ({', '.join(bad[:3])}); answer not used", flush=True)
                 return None  # a figure that is not in the sources: the answer is not used
             obj[k] = v.strip()[:900]
         return obj, used

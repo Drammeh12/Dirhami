@@ -132,6 +132,7 @@ def complete(system: str, user: str, max_tokens: int = 3000) -> tuple[str, dict]
                 text = resp["choices"][0]["message"].get("content") or ""
             used = {"name": cfg["name"], "model": cfg["model"]}
             LAST_USED.update(used)
+            print(f"[ai] {cfg['name']} ({cfg['model']}) answered", flush=True)
             return text.strip(), used
         except Exception as ex:  # noqa: BLE001 - quota, network or format trouble: the next provider answers
             _log(cfg["name"], ex)
@@ -172,7 +173,10 @@ def complete_json(system: str, user: str, max_tokens: int = 3000) -> tuple[dict,
         obj = json.loads(m.group(0)) if m else None
     except json.JSONDecodeError:
         obj = None
-    return (obj, used) if isinstance(obj, dict) else None
+    if not isinstance(obj, dict):
+        print(f"[ai] {used['name']} ({used.get('model')}) did not reply with JSON ({len(text)} characters); answer not used", flush=True)
+        return None
+    return obj, used
 
 
 def chat(system: str, messages: list[dict], tools: list[dict], call_tool, max_rounds: int = 5) -> tuple[str, list[dict]]:
