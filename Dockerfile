@@ -1,4 +1,5 @@
 FROM python:3.12-slim
+LABEL org.opencontainers.image.source="https://github.com/Drammeh12/Dirhami"
 # PDF=1 (default): Chromium renders the PDF reports and letters, including correctly shaped Arabic.
 # PDF=0: a light image for small servers (about 60 MB of memory when idle). Reports and letters
 # then open in a print view that the browser saves as PDF.

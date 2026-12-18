@@ -62,7 +62,8 @@ jobs:
           docker buildx create --use --name multi
           docker buildx build --platform linux/amd64,linux/arm64 --build-arg PDF=0 \
             -t "${{ steps.img.outputs.image }}:light" \
-            -t "${{ steps.img.outputs.image }}:light-${{ steps.img.outputs.tag }}" --push .
+            -t "${{ steps.img.outputs.image }}:light-${{ steps.img.outputs.tag }}" \
+            -t "${{ steps.img.outputs.image }}-light:latest" --push .
 
       # Optional: deploys the LIGHT image automatically when the two secrets are set (the 1 GB
       # Bash Cloud server cannot spare memory for Chromium); otherwise skipped
