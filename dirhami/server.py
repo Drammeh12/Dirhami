@@ -259,6 +259,8 @@ class H(BaseHTTPRequestHandler):
             return self.json(200, svc.engagements(sess) if method == "GET" else svc.create_engagement(sess, self.data()))
         if p == ["demo"] and method == "POST":
             return self.json(200, svc.load_demo(sess, lang))
+        if p == ["demo", "croydon"] and method == "POST":
+            return self.json(200, svc.load_croydon(sess, lang))
         if p == ["audit"] and method == "GET":
             return self.json(200, svc.audit_log(sess))
         if n >= 2 and p[0] == "engagements":

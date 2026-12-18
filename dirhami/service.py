@@ -13,6 +13,7 @@ from datetime import date
 from . import agent, auth, ingest, letters, reports, store
 from .i18n import t
 
+CROYDON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo", "croydon")
 DEMO_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo", "files")
 
 
@@ -684,6 +685,23 @@ def load_demo(sess, lang) -> dict:
     for fn in sorted(os.listdir(DEMO_DIR)):
         with open(os.path.join(DEMO_DIR, fn), "rb") as f:
             upload(sess, e["id"], fn, f.read())
+    return e
+
+
+def load_croydon(sess, lang) -> dict:
+    """Real public data: Croydon Council's published payments for August (paid) and September,
+    replayed as a payment run that has not been paid yet, then checked before paying."""
+    need(sess, "create_engagement")
+    files = sorted(f for f in os.listdir(CROYDON_DIR) if f.endswith(".csv")) if os.path.isdir(CROYDON_DIR) else []
+    if len(files) < 2:
+        raise NotFound("demo")
+    c = save_client(sess, {"name": t(lang, "croydon.client"), "industry": t(lang, "croydon.industry")})
+    e = create_engagement(sess, {"client_id": c["id"], "name": t(lang, "croydon.engagement"), "period_start": "2026-08-01", "period_end": "2026-09-30"})
+    # August first (already paid), then the September run, which its file name marks "not paid yet".
+    for fn in sorted(files, key=lambda f: "payment-run" in f):
+        with open(os.path.join(CROYDON_DIR, fn), "rb") as f:
+            upload(sess, e["id"], fn, f.read())
+    run_analysis(sess, e["id"], "pay")
     return e
 
 

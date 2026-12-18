@@ -193,12 +193,27 @@ def _prefer_redacted(tables: list[Table]) -> list[Table]:
     return keep
 
 
+def _csv_dialect(text: str):
+    """The delimiter of a CSV file. Exports often start with title lines (a report name, a date
+    range) that confuse the sniffer, so it looks at the widest lines, and falls back to commas."""
+    if not text.strip():
+        return csv.excel
+    lines = text.splitlines()[:200]
+    sample = "\n".join(sorted(lines, key=lambda ln: -max(ln.count(d) for d in ",;\t|"))[:40])
+    for chunk in (text[:4096], sample):
+        try:
+            return csv.Sniffer().sniff(chunk, delimiters=",;\t|")
+        except csv.Error:
+            continue
+    return csv.excel
+
+
 def read_tables(filename: str, data: bytes) -> tuple[list[Table], str]:
     """Return (tables, free_text). Free text is kept for single documents such as one tax invoice."""
     ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     if ext in ("csv", "txt", "tsv"):
         text = data.decode("utf-8-sig", errors="replace")
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|") if text.strip() else csv.excel
+        dialect = _csv_dialect(text)
         rows = list(csv.reader(io.StringIO(text), dialect))
         t = _table_from_rows(filename, rows)
         return ([t] if t else []), text

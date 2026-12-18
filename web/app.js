@@ -222,14 +222,22 @@
     h("nav", {}, link("/about", t("nav.about")), link("/privacy", t("nav.privacy")), link("/terms", t("nav.terms")), link("/security", t("nav.security")), link("/contact", t("nav.contact")))));
   const pub = (active, ...main) => [topNav(active), h("main", { id: "main" }, ...main), footer()];
 
+  // Signed in: open the Croydon check now. Not yet: create an account first, then it opens.
+  function croydonCta(cls) {
+    const b = h("button", { class: cls, type: "button", onclick: () => {
+      if (ME && ME.can.includes("create_engagement")) return loadCroydon(b);
+      store.set("dh_after", "croydon"); go(ME ? "/app" : "/register");
+    } }, t("home.cta_primary"));
+    return b;
+  }
   function proofCard() {
     return h("div", { class: "proof", "aria-label": t("home.demo_label") },
       h("div", { class: "lbl" }, h("span", {}, t("home.demo_label")), h("span", { class: "sev high" }, t("sev.high"))),
       h("div", { class: "claim" }, t("home.demo_finding")),
       h("span", { class: "gap" }, t("home.demo_gap")),
       h("div", { class: "thread" },
-        h("div", { class: "ev" }, h("b", {}, t("role.invoice")), t("home.demo_ev1")),
-        h("div", { class: "ev" }, h("b", {}, t("role.bank_receipt")), t("home.demo_ev2"))),
+        h("div", { class: "ev" }, h("b", {}, t("home.demo_role1")), t("home.demo_ev1")),
+        h("div", { class: "ev" }, h("b", {}, t("home.demo_role2")), t("home.demo_ev2"))),
       h("div", { class: "action" }, h("span", { class: "dot" }), t("home.demo_letter")),
       h("div", { class: "note" }, t("home.note_demo")));
   }
@@ -237,7 +245,7 @@
     return pub("/",
       h("section", { class: "hero" }, h("div", { class: "wrap" },
         h("div", {}, h("div", { class: "kicker" }, t("home.kicker")), h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")),
-          h("div", { class: "cta" }, link(ME ? "/app" : "/register", t("home.cta_primary"), "btn teal"),
+          h("div", { class: "cta" }, croydonCta("btn teal"),
             h("button", { class: "btn light", type: "button", onclick: demoModal }, icon("play"), t("demo.watch")))),
         proofCard())),
       h("section", { class: "sec" }, h("div", { class: "wrap" }, h("h2", {}, t("home.why_title")),
@@ -248,7 +256,7 @@
         h("div", { class: "trust" }, [1, 2, 3].map((i) => h("div", {}, h("div", { class: "mark", "aria-hidden": "true" }, "✓"), h("h3", {}, t(`home.trust${i}_t`)), h("p", {}, t(`home.trust${i}_p`))))))),
       h("section", { class: "sec", style: "padding-top:0" }, h("div", { class: "wrap" }, h("div", { class: "close" },
         h("div", {}, h("h2", {}, t("home.close_title")), h("p", {}, t("home.close_p"))),
-        h("div", {}, link(ME ? "/app" : "/register", t("home.cta_primary"), "btn teal"))))));
+        h("div", {}, croydonCta("btn teal"))))));
   }
   function features() {
     return pub("/features", h("div", { class: "page" }, h("div", { class: "wrap" },
@@ -700,6 +708,21 @@
   }
 
   // ------------------------------------------------------------ engagements and the empty home
+  // Real public data: Croydon Council's September payment run, checked against August before paying.
+  async function loadCroydon(b) {
+    if (b) { b.disabled = true; b.replaceChildren(h("span", { class: "spin" }), t("croydon.loading")); }
+    try { const e = await api("POST", `/api/demo/croydon?lang=${LANG}`, {}); ENGS = null; cur.set(e.id); go(`/app/e/${e.id}/findings`); }
+    catch (err) { toast(errText(err)); if (b) { b.disabled = false; b.textContent = t("croydon.button"); } }
+  }
+  function croydonButton(cls) {
+    const b = h("button", { class: "btn " + (cls || "teal"), onclick: () => loadCroydon(b) }, t("croydon.button"));
+    return b;
+  }
+  // Someone pressed "See the real Croydon check" before they had an account: open it once they do.
+  function croydonIntent() {
+    if (store.get("dh_after") !== "croydon" || !ME.can.includes("create_engagement")) return;
+    store.set("dh_after", ""); loadCroydon(null);
+  }
   function sampleButton(cls) {
     const b = h("button", { class: "btn " + (cls || "teal"), onclick: async () => {
       b.disabled = true; b.replaceChildren(h("span", { class: "spin" }), t("dash.demo_loading"));
@@ -709,15 +732,17 @@
   }
   async function emptyHome() {
     const can = ME.can.includes("create_engagement");
+    croydonIntent();
     return [welcome(null),
       h("div", { class: "cta-band" }, icon("upload", "big"), h("div", {}, h("h2", {}, t(can ? "home2.start_t" : "home2.wait_t")), h("p", {}, t(can ? "home2.start_p" : "home2.wait_p", { org: ME.org.name }))),
-        can ? h("div", { class: "row" }, h("button", { class: "btn", onclick: newEngagement }, t(ME.org.kind === "firm" ? "dash.new" : "dash.new_close")), sampleButton("ghost")) : null)];
+        can ? h("div", { class: "row" }, croydonButton(), h("button", { class: "btn ghost", onclick: newEngagement }, t(ME.org.kind === "firm" ? "dash.new" : "dash.new_close")), sampleButton("ghost")) : null)];
   }
   async function dashboard() {
+    croydonIntent();
     const es = await engagementsList(true);
     const can = ME.can.includes("create_engagement");
     const head = h("div", { class: "section-head" }, h("div", {}, h("h1", {}, t(engWord())), h("p", {}, t({ sme: "dash.lead_sme", enterprise: "dash.lead_enterprise" }[ME.org.kind] || "dash.lead"))),
-      can ? h("div", { class: "row" }, sampleButton(), h("button", { class: "btn ghost", onclick: newEngagement }, t(ME.org.kind === "firm" || ME.org.kind === "company" ? "dash.new" : "dash.new_close"))) : null);
+      can ? h("div", { class: "row" }, croydonButton(), sampleButton("ghost"), h("button", { class: "btn ghost", onclick: newEngagement }, t(ME.org.kind === "firm" || ME.org.kind === "company" ? "dash.new" : "dash.new_close"))) : null);
     if (!es.length) return [head, h("div", { class: "panel empty" }, h("h2", {}, t("dash.empty_t")), h("p", {}, t("dash.empty_p")), h("p", { class: "small" }, t("dash.demo_hint")))];
     return [head, h("div", { class: "panel", style: "padding:0 20px" }, h("div", { class: "list", style: "border-top:0" }, es.map((e) =>
       h("div", { class: "item", tabindex: "0", role: "link", onclick: () => go(`/app/e/${e.id}/overview`), onkeydown: (ev) => { if (ev.key === "Enter") go(`/app/e/${e.id}/overview`); } },
@@ -1155,7 +1180,12 @@
         fin.disabled = true; errBox.hidden = true;
         const body = { kind: k, name: d.name, trn: d.trn, emirate: d.emirate, vat_registered: d.vat_registered !== "0", vat_period: d.vat_period, fy_start: d.fy_start,
           entities: (d.entities || "").split("\n").map((x) => x.trim()).filter(Boolean), goals: [...goals.querySelectorAll("input:checked")].map((i) => i.value) };
-        try { const r = await api("POST", "/api/setup", body); ME = null; SETUP.step = 1; SETUP.kind = null; SETUP.data = {}; go(r.next, true); }
+        try {
+          const r = await api("POST", "/api/setup", body); ME = null; SETUP.step = 1; SETUP.kind = null; SETUP.data = {};
+          // They came from "See the real Croydon check": open it now instead of the empty workspace.
+          if (store.get("dh_after") === "croydon") { store.set("dh_after", ""); fin.replaceChildren(h("span", { class: "spin" }), t("croydon.loading")); return loadCroydon(null); }
+          go(r.next, true);
+        }
         catch (err) { errBox.textContent = errText(err); errBox.hidden = false; fin.disabled = false; }
       } }, t("setup.finish"));
       card.append(stepLbl, h("h1", {}, t("setup.goals_t")), h("p", { class: "muted" }, t("setup.goals_hint")), errBox, goals,

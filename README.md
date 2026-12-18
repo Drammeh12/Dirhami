@@ -39,7 +39,7 @@ Every step and hand-off is shown to the user as the trace. Nothing runs on its o
 
 ## Data used in the demonstration
 
-The demonstration runs on a **real published payments register**: UK councils publish every supplier payment over £500 under the Open Government Licence. It is used as published, with its source named; Dirhami does not change it or present it as anything else. The small register in `tests/test_agents.py` is a test fixture written for the tests and is labelled as such. The older sample company (Rimal Trading LLC) is fictional and is kept only for the product tour.
+The demonstration runs on a **real published payments register**: UK councils publish every supplier payment over £500 under the Open Government Licence. Croydon Council's August and September 2026 files are in `demo/croydon/` (see `SOURCE.md` there): only the published sheet, values unchanged, saved as CSV so a small server reads them with little memory. The home page's **See the real Croydon check** loads them, replays September as a payment run not yet paid, and checks it against August. Dirhami does not change the data or present it as anything else. The small register in `tests/test_agents.py` is a test fixture written for the tests and is labelled as such. The older sample company (Rimal Trading LLC) is fictional and is kept only for the product tour.
 
 ## The rule that matters
 
