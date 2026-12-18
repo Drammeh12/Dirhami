@@ -5,6 +5,7 @@ came from, so a converted figure can always be explained.
 """
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -78,18 +79,29 @@ def parse_amount(raw) -> Decimal | None:
 
 
 def detect_currency(*texts: str, default: str = "AED") -> str:
-    blob = " ".join(t for t in texts if t).lower()
-    for code in CURRENCY_WORDS:
-        if re.search(rf"\b{code.lower()}\b", blob):
+    # The same descriptions come back thousands of times in one register: the answer is remembered per text.
+    return _detect(" ".join(t for t in texts if t).lower()) or default
+
+
+_CODE_RES = None
+
+
+@functools.lru_cache(maxsize=20000)
+def _detect(blob: str) -> str:
+    global _CODE_RES
+    if _CODE_RES is None:
+        _CODE_RES = ([(code, re.compile(rf"\b{code.lower()}\b")) for code in CURRENCY_WORDS],
+                     [(code, re.compile(rf"(?<![a-z]){re.escape(w)}(?![a-z])") if re.match(r"[a-z]", w) else w)
+                      for code, words in CURRENCY_WORDS.items() for w in words if len(w) >= 3])
+    codes, words = _CODE_RES
+    for code, rx in codes:
+        if rx.search(blob):
             return code
-    for code, words in CURRENCY_WORDS.items():
-        for w in words:
-            if len(w) < 3:
-                continue
-            # Words in Latin letters must stand alone ("aed" is not in "paediatric"); symbols and Arabic need not.
-            if (re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", blob) if re.match(r"[a-z]", w) else w in blob):
-                return code
-    return default
+    # Words in Latin letters must stand alone ("aed" is not in "paediatric"); symbols and Arabic need not.
+    for code, w in words:
+        if (w.search(blob) if not isinstance(w, str) else w in blob):
+            return code
+    return ""
 
 
 @dataclass

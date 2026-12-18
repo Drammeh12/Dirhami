@@ -776,11 +776,34 @@
   // ------------------------------------------------------------ the engagement workspace
   let E = null; // { id, eng, run, letters }
   const VIEWS = ["overview", "documents", "reconciliation", "findings", "sample", "vat", "analysis", "reports", "letters", "ask", "trail"];
+  // The rules answer at once; the AI agents add their part a little later. While they work, look again
+  // every few seconds and redraw the page the person is on when they are done.
+  let aiWatch = null;
+  function watchAi() {
+    if (aiWatch || !E || !E.run || !(E.run.ai && E.run.ai.pending)) return;
+    const id = E.id, started = Date.now();
+    aiWatch = setInterval(async () => {
+      if (!E || E.id !== id || Date.now() - started > 180000) { clearInterval(aiWatch); aiWatch = null; return; }
+      try {
+        const run = await api("GET", `/api/engagements/${id}/run`);
+        if (run && !(run.ai && run.ai.pending)) {
+          clearInterval(aiWatch); aiWatch = null;
+          if (E && E.id === id) {
+            E.run = run;
+            // Redraw only when it cannot interrupt: no open dialog and no one typing.
+            const busy = document.querySelector(".modal-bg") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+            if (location.pathname.startsWith(`/app/e/${id}`) && !busy) render();
+          }
+        }
+      } catch (_) { /* try again on the next tick */ }
+    }, 3000);
+  }
   async function engagementPage(id, view) {
     if (!E || E.id !== id) {
       const [eng, run] = await Promise.all([api("GET", `/api/engagements/${id}`), api("GET", `/api/engagements/${id}/run`)]);
       E = { id, eng, run, letters: null, chat: null };
     }
+    watchAi();
     cur.set(id);
     await engagementsList();
     if (view === "letters") view = "reports";
@@ -854,6 +877,13 @@
           h("div", { class: "row" }, ok ? link(`/app/e/${E.id}/${view}`, t("task.view"), "btn ghost small") : null, taskButton(k, ok ? "ghost small" : "small")));
       })));
   }
+  // A check ran, but the files it needs were not uploaded (a payments-only check has no bank statement,
+  // ledger or invoices): say what is missing instead of drawing empty tables.
+  function nothingToCheck(what) {
+    return [h("div", { class: "panel empty need" }, icon(what === "vat" ? "vat" : "reconcile", "big"), h("h2", {}, t("empty.t_" + what)),
+      h("p", { class: "muted" }, t("empty.body_" + what)), link(`/app/e/${E.id}/documents`, t("task.upload"), "btn"))];
+  }
+
   function needTask(task) {
     return [h("div", { class: "panel empty need" }, icon(TASKS_FOR().find((x) => x[0] === task)[1], "big"), h("h2", {}, t("task.need_t_" + task)), h("p", { class: "muted" }, t("task.desc_" + task)),
       E.eng.documents.length ? taskButton(task, "teal") : link(`/app/e/${E.id}/documents`, t("task.upload"), "btn"))];
@@ -959,6 +989,11 @@
 
   function num(n) { return Number(n || 0).toLocaleString(LANG === "ar" ? "ar-AE" : LANG); }
 
+  function aiPending() {
+    return h("div", { class: "panel ai-brief pending", role: "status" }, h("div", { class: "ai-head" }, h("span", { class: "spin" }), h("h2", {}, t("ai.pending_t"))),
+      h("p", { class: "small muted" }, t("ai.pending_body")));
+  }
+
   async function overview() {
     const R = E.run, S = R ? R.summary : null;
     const live = E.justRan; E.justRan = false;
@@ -978,14 +1013,17 @@
         t("home2.k_reports_sub", { n: letters.length }), null, `/app/e/${E.id}/reports`));
     // A payment-run check has no bank statement: show what it checked instead of empty bank boxes.
     const payOnly = !!(S && !S.bank_lines && S.to_pay);
+    const held = payOnly ? (R.findings || []).filter((f) => f.type === "hold_payment_already_paid") : [];
+    const heldAmount = held.reduce((a, f) => a + Number(f.amount_aed || 0), 0).toFixed(2);
+    const others = payOnly ? (S.findings || 0) - held.length : 0;
     const payCards = payOnly ? h("div", { class: "kgrid" },
       kcard("reports", "blue", t("home2.k_topay"), num(S.to_pay), t("home2.k_topay_sub", { n: num(S.paid_before) }), null, `/app/e/${E.id}/records`),
       kcard("check", "teal", t("home2.k_cleared"), num(S.cleared), t("home2.k_cleared_sub"), null, `/app/e/${E.id}/findings`),
-      kcard("shield", "violet", t("home2.k_held"), S.findings, t("home2.k_issues_sub", { n: S.high, amount: money(S.at_stake) }), null, `/app/e/${E.id}/findings`),
+      kcard("shield", "violet", t("home2.k_held"), held.length, t(others ? "home2.k_held_sub_more" : "home2.k_held_sub", { amount: money(heldAmount), n: others }), null, `/app/e/${E.id}/findings`),
       kcard("reports", "green", t("home2.k_reports"), String(3 + letters.length), t("home2.k_reports_sub", { n: letters.length }), null, `/app/e/${E.id}/reports`)) : null;
     const payPanel = payOnly ? h("div", { class: "panel chart-panel" }, h("div", { class: "panel-head" }, h("h2", {}, icon("shield"), t("home2.pay_t")),
       h("span", { class: "chip" }, fdate(E.eng.period_start), " – ", fdate(E.eng.period_end))),
-      h("p", {}, t("home2.pay_body", { pay: num(S.to_pay), paid: num(S.paid_before), held: S.findings, cleared: num(S.cleared) })),
+      h("p", {}, t(others ? "home2.pay_body_more" : "home2.pay_body", { pay: num(S.to_pay), paid: num(S.paid_before), held: held.length, more: others, cleared: num(S.cleared) })),
       h("p", { class: "small muted" }, t("home2.pay_note"))) : null;
     const chart = h("div", { class: "panel chart-panel" }, h("div", { class: "panel-head" }, h("h2", {}, icon("chart"), t("home2.chart_t")),
       h("span", { class: "chip" }, fdate(E.eng.period_start), " – ", fdate(E.eng.period_end))), balanceChart(series));
@@ -994,6 +1032,7 @@
       h("p", {}, bdi(R.briefing.text)), h("p", { class: "tiny muted" }, t("ai.briefing_note", { by: R.briefing.by }))) : null;
     const out = [welcome(S)];
     if (brief) out.push(brief);
+    else if (R && R.ai && R.ai.pending) out.push(aiPending());
     out.push(payOnly ? payCards : cards, h("div", { class: "dash-cols" }, payOnly ? payPanel : chart, act), taskBar());
     if (R) {
       out.push(nextSteps(R));
@@ -1384,8 +1423,9 @@
   }
   async function reconciliation() {
     if (!done("reconcile")) return needTask("reconcile");
+    const R = E.run.recon || {};
+    if (!R.bank_vs_ledger && !(R.receivables || []).length && !(R.payables || []).length && !R.provider && !(R.documents || []).length) return nothingToCheck("recon");
     const ix = await records();
-    const R = E.run.recon;
     const out = [];
     const bl = R.bank_vs_ledger;
     if (bl) {
@@ -1415,7 +1455,8 @@
       items.filter((i) => !i.card_summary).map((i) => h("tr", {}, h("td", {}, bdi(i.invoice_no)), h("td", {}, bdi(i.counterparty)), amt(i.expected_aed),
         h("td", { class: "small muted" }, i.currency !== "AED" ? bdi(`${i.currency} ${i.gross} × ${i.conversion.rate} (${i.conversion.source})`) : "—"),
         amt(i.received_aed), amt(i.difference_aed, Number(i.difference_aed) ? "neg" : ""), h("td", {}, statusPill(i.status), i.overdue ? [" ", h("span", { class: "stat bad" }, t("risk.overdue"))] : null))))));
-    out.push(invTable(t("rec.receivables"), R.receivables), invTable(t("rec.payables"), R.payables));
+    if ((R.receivables || []).length) out.push(invTable(t("rec.receivables"), R.receivables));
+    if ((R.payables || []).length) out.push(invTable(t("rec.payables"), R.payables));
     if (R.provider) {
       out.push(h("div", { class: "panel" }, h("h2", {}, t("rec.provider")),
         R.card_sales ? h("p", { class: "small" }, t("rec.card_check", { register: money(R.card_sales.register_gross), provider: money(R.card_sales.provider_gross) }), " ",
@@ -1433,7 +1474,8 @@
   // ------------------------------------------------------------ VAT
   async function vat() {
     if (!done("vat")) return needTask("vat");
-    const V = E.run.vat, r = V.return;
+    const V = E.run.vat || {}, r = V.return || {};
+    if (!r["12"] || !(V.lines || []).length) return nothingToCheck("vat");
     const boxes = ["1a", "1b", "1c", "1d", "1e", "1f", "1g", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"];
     const vs = { ok: "good", info: "info", needs_evidence: "info", review: "warn", error: "bad" };
     return [h("div", { class: "section-head" }, h("div", {}, h("h1", { style: "font-size:22px" }, t("vat.title")), h("p", {}, t("vat.lead")))),

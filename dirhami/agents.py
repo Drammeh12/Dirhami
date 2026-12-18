@@ -49,6 +49,10 @@ class Case:
         self.rejected: list[dict] = []  # what the Verifier threw out, and why, kept for transparency
         self.lang = ctx.get("lang") or "en"
         self.ai = AI.Session(self.lang)  # the language model's part, when one is configured
+        # "Later": the rules answer first, so the person is not kept waiting on a model; add_ai() fills in the rest.
+        self.ai_later = bool(ctx.get("ai_later")) and self.ai.on
+        if self.ai_later:
+            self.ai.on = False
 
     def get(self, key, empty):
         return self.out.get(key, self.base.get(key)) or empty
@@ -285,7 +289,7 @@ class Orchestrator(Agent):
                "trace": case.trace.steps, "checks": checks, "actions": actions, "team": team,
                "rejected": case.rejected if "discrepancy" in team else case.base.get("rejected", []),
                "briefing": getattr(case, "briefing", None) or (case.base.get("briefing") if "discrepancy" not in team else None),
-               "ai": {"used": case.ai.calls > 0, "on": case.ai.on or case.ai.calls > 0}}
+               "ai": {"used": case.ai.calls > 0, "on": case.ai.on or case.ai.calls > 0 or case.ai_later, "pending": case.ai_later}}
         for k, empty in (("recon", {}), ("vat", {"lines": [], "return": {}}), ("analysis", {}), ("findings", []), ("sample", {})):
             run.setdefault(k, empty)
         run["summary"] = summarise(run, case.docs, case.records)
@@ -298,3 +302,66 @@ def run_case(ctx: dict, task: str = "all", prev: dict | None = None) -> dict:
     from .agent import Trace
     case = Case(ctx, task, prev, Trace())
     return Orchestrator().run(case)
+
+
+class _Steps:
+    def __init__(self):
+        self.steps = []
+
+
+def add_ai(run: dict, ctx: dict) -> bool:
+    """The AI agents' part of a run that the rules already answered: the Orchestrator's plan, the
+    Verifier's second opinions and the Report agent's briefing. Each AI step goes into the trace next
+    to the agent it belongs to. Returns True when any model answered."""
+    from .agent import finding_text, plan_work
+    lang = ctx.get("lang") or "en"
+    ai = AI.Session(lang)
+    if not ai.on:
+        run["ai"] = {"used": False, "on": False, "pending": False}
+        return False
+    trace = run.get("trace") or []
+    kinds = {k for x in ctx["documents"] for k in x.get("kinds", [])}
+
+    def put_after(tool: str, steps: list, last=False):
+        if not steps:
+            return
+        at = len(trace)
+        if not last:
+            idx = [i for i, st in enumerate(trace) if st.get("tool") == tool]
+            at = idx[-1] + 1 if idx else len(trace)
+        trace[at:at] = steps
+
+    t = _Steps()
+    t0 = time.perf_counter()
+    r = AI.plan(ai, run.get("task", "all"), kinds, run.get("team") or [], plan_work(kinds)["missing"])
+    if r:
+        AI.step(t, "orchestrator", "ai_plan", t0, r[1], "trace.ai_plan", text=r[0])
+    put_after("plan_work", t.steps)
+    fs = run.get("findings") or []
+    t = _Steps()
+    if ai.on and fs:
+        t0 = time.perf_counter()
+        ix = {x["id"]: x for x in ctx["records"]}
+        done, unsure, used = 0, 0, None
+        for f in sorted(fs, key=lambda x: -x.get("risk", 0))[:AI.MAX_REVIEWS]:
+            rr = AI.review(ai, f, ix)
+            if not rr:
+                continue
+            f["ai_review"], used = rr
+            done += 1
+            unsure += rr[0]["opinion"] == "unsure"
+        if used:
+            AI.step(t, "verifier", "ai_review", t0, used, "trace.ai_review", n=done, unsure=unsure)
+    put_after("verify_findings", t.steps)
+    t = _Steps()
+    if ai.on and (fs or run.get("rejected")):
+        t0 = time.perf_counter()
+        texts = {f["id"]: finding_text(f, lang)["title"] for f in fs[:5]}
+        rb = AI.briefing(ai, fs, run.get("rejected") or [], run.get("checks") or [], texts)
+        if rb:
+            run["briefing"] = {"text": rb[0], "by": AI.by(rb[1])}
+            AI.step(t, "report", "ai_briefing", t0, rb[1], "trace.ai_briefing")
+    put_after("", t.steps, last=True)
+    run["trace"] = trace
+    run["ai"] = {"used": ai.calls > 0 and (bool(run.get("briefing")) or any(f.get("ai_review") for f in fs)), "on": True, "pending": False}
+    return ai.calls > 0

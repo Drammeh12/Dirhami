@@ -330,7 +330,7 @@ def _cell(table: Table, row: list, field: str):
 
 
 def _clean(v) -> str:
-    return re.sub(r"\s+", " ", str(v or "")).strip()
+    return " ".join(str(v or "").split())  # runs of spaces, tabs and line breaks become one space
 
 
 _UK_BODY = re.compile(r"\b(london borough|borough council|county council|city council|district council|nhs|£|gbp)\b", re.I)

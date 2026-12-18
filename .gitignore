@@ -3,3 +3,4 @@ __pycache__/
 data/
 .env
 *.key
+demo/croydon/*.parsed.json.gz

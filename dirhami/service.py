@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 from datetime import date
 
@@ -350,7 +351,7 @@ def documents(sess, eid) -> list[dict]:
     return out
 
 
-def upload(sess, eid, filename: str, data: bytes) -> dict:
+def upload(sess, eid, filename: str, data: bytes, prepared=None) -> dict:
     need(sess, "upload")
     e = _eng(sess, eid)
     filename = os.path.basename(filename or "").strip()[:180] or "document"
@@ -363,7 +364,8 @@ def upload(sess, eid, filename: str, data: bytes) -> dict:
     client = store.get_obj("clients", sess["org"]["id"], e["client_id"]) or {}
     did = store.new_id("d")
     try:
-        result = ingest.ingest(filename, data, did, org_trn=client.get("trn") or None, org_name=client.get("name") or None)
+        result = (prepared(did) if prepared else None) or \
+            ingest.ingest(filename, data, did, org_trn=client.get("trn") or None, org_name=client.get("name") or None)
     except Exception as ex:  # noqa: BLE001 - a broken file is reported, never trusted
         raise ValueError("file_unreadable") from ex
     meta = {"filename": filename, "size": len(data), "kinds": result["kinds"], "parts": result["parts"], "records": len(result["records"]),
@@ -464,12 +466,32 @@ def run_analysis(sess, eid, task: str = "all") -> dict:
     if not ctx["records"]:
         raise ValueError("no_records")
     ctx["lang"] = (sess.get("user") or {}).get("lang") or "en"  # the AI briefing and second opinions are written in it
+    ctx["ai_later"] = True  # the rules answer now; the AI agents add their part in the background
     org = sess["org"]["id"]
     run = agent.analyse_engagement(ctx, task, latest_run_raw(org, eid))
     rid = store.new_id("x")
-    store.put_obj("runs", org, rid, run, engagement_id=eid, created_at=time.time())
+    created = time.time()
+    store.put_obj("runs", org, rid, run, engagement_id=eid, created_at=created)
     store.audit(org, sess["user"]["id"], "task_" + task, eid, {"findings": run["summary"]["findings"], "checks_passed": run["summary"]["checks_passed"]})
+    if (run.get("ai") or {}).get("pending"):
+        threading.Thread(target=_ai_later, args=(org, eid, rid, created, run, ctx), daemon=True).start()
     return with_state(org, eid, run)
+
+
+def _ai_later(org, eid, rid, created, run, ctx):
+    """Background: the AI agents review the saved result. The run is updated only if nobody ran a newer check meanwhile."""
+    import copy
+    from . import agents
+    try:
+        new = copy.deepcopy(run)
+        agents.add_ai(new, ctx)
+    except Exception as ex:  # noqa: BLE001 - the rules result stands; the AI part is simply missing
+        print(f"[ai] background review stopped: {ex}", flush=True)
+        new = copy.deepcopy(run)
+        new["ai"] = {"used": False, "on": True, "pending": False}
+    latest = store.q1("SELECT id FROM runs WHERE org_id=? AND engagement_id=? ORDER BY created_at DESC LIMIT 1", org, eid)
+    if latest and latest["id"] == rid:
+        store.put_obj("runs", org, rid, new, engagement_id=eid, created_at=created)
 
 
 def latest_run_raw(org, eid):
@@ -701,7 +723,9 @@ def load_croydon(sess, lang) -> dict:
     # August first (already paid), then the September run, which its file name marks "not paid yet".
     for fn in sorted(files, key=lambda f: "payment-run" in f):
         with open(os.path.join(CROYDON_DIR, fn), "rb") as f:
-            upload(sess, e["id"], fn, f.read())
+            data = f.read()
+        from . import demo_cache  # read once when the image was built, if it was
+        upload(sess, e["id"], fn, data, prepared=lambda did, fn=fn, data=data: demo_cache.load(fn, data, did))
     run_analysis(sess, e["id"], "pay")
     return e
 

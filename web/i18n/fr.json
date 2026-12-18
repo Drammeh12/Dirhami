@@ -1192,5 +1192,14 @@
  "home2.pay_t": "Vérification du lot de paiements",
  "home2.pay_body": "{pay} paiements sur le point de partir ont été comparés à {paid} paiements déjà faits. {held} bloqués pour vérification par une personne. {cleared} cas semblables ont été écartés, chacun avec une raison.",
  "home2.pay_note": "Aucun relevé bancaire n'a été chargé pour cette vérification, il n'y a donc pas de solde bancaire à afficher.",
- "f.payment_needs_review.why": "Les paiements du {payment_dates} peuvent être une seule facture payée deux fois, ou deux factures distinctes (numéros de facture : {invoice_numbers}). Ils se ressemblent sans être identiques : une charge régulière comme un loyer, deux factures sous un même numéro de dossier, ou une faute de frappe dans le montant ou le numéro de facture. Une personne qui connaît le fournisseur doit confirmer."
+ "f.payment_needs_review.why": "Les paiements du {payment_dates} peuvent être une seule facture payée deux fois, ou deux factures distinctes (numéros de facture : {invoice_numbers}). Ils se ressemblent sans être identiques : une charge régulière comme un loyer, deux factures sous un même numéro de dossier, ou une faute de frappe dans le montant ou le numéro de facture. Une personne qui connaît le fournisseur doit confirmer.",
+ "ai.pending_t": "Les agents IA examinent les résultats",
+ "ai.pending_body": "Les règles ont terminé et les résultats ci-dessous sont définitifs. Un second avis sur les principaux constats et un court résumé apparaîtront ici dans un instant.",
+ "empty.t_recon": "Rien à rapprocher dans cette vérification",
+ "empty.body_recon": "Le rapprochement compare un relevé bancaire au grand livre, aux factures et aux versements. Cette vérification ne contient que des registres de paiements, il n'y avait donc rien à rapprocher. Chargez un relevé bancaire ou un grand livre pour rapprocher.",
+ "empty.t_vat": "Aucune TVA à vérifier ici",
+ "empty.body_vat": "La vérification de la TVA lit les factures de vente et d'achat pour préparer la déclaration. Cette vérification ne contient que des registres de paiements. Chargez des factures de vente ou d'achat pour vérifier la TVA.",
+ "home2.k_held_sub": "{amount} pas encore payés",
+ "home2.k_held_sub_more": "{amount} · {n} de plus à vérifier",
+ "home2.pay_body_more": "{pay} paiements sur le point de partir ont été comparés à {paid} paiements déjà faits. {held} bloqués, et {more} de plus à vérifier par une personne. {cleared} cas semblables ont été écartés, chacun avec une raison."
 }

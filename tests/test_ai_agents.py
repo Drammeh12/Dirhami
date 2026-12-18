@@ -100,6 +100,24 @@ class AiAgents(unittest.TestCase):
             else:
                 os.environ[k] = v
 
+    def test_rules_first_then_ai_adds_its_part(self):
+        ctx = payments_ctx(); ctx["ai_later"] = True
+        run = agent.analyse_engagement(ctx, "pay")
+        self.assertTrue(run["ai"]["pending"])
+        self.assertEqual(CALLS, [])                                       # nobody waited on a model
+        self.assertIsNone(run.get("briefing"))
+        held = [f for f in run["findings"] if f["type"] == "hold_payment_already_paid"]
+        self.assertEqual(len(held), 1)                                    # the rules result is already complete
+        from dirhami import agents
+        self.assertTrue(agents.add_ai(run, ctx))
+        self.assertFalse(run["ai"]["pending"])
+        self.assertIn("ai_review", held[0])
+        self.assertTrue(run["briefing"]["text"])
+        tools = [st.get("tool") for st in run["trace"]]
+        self.assertLess(tools.index("ai_plan"), tools.index("verify_findings"))  # each AI step sits with its agent
+        self.assertLess(tools.index("verify_findings"), tools.index("ai_review"))
+        self.assertEqual(tools[-1], "ai_briefing")
+
     def test_busy_gemini_model_uses_a_backup_model(self):
         base = self.env["DIRHAMI_GROQ_BASE_URL"]
         os.environ["DIRHAMI_GEMINI_BASE_URL"] = base + "/busy"

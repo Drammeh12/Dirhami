@@ -20,6 +20,7 @@ import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 
 from .money import ZERO, q
 
@@ -44,8 +45,13 @@ def _inv(r: dict) -> str:
 
 
 def _amt(r: dict) -> Decimal:
+    return _amount(str(r.get("amount") or "0"))
+
+
+@lru_cache(maxsize=50000)
+def _amount(text: str) -> Decimal:
     try:
-        return q(Decimal(str(r.get("amount") or "0")))
+        return q(Decimal(text))
     except Exception:  # noqa: BLE001 - an unreadable amount is simply not compared
         return ZERO
 
@@ -79,6 +85,7 @@ class Register:
     before anything is compared."""
 
     def __init__(self, records: list[dict]):
+        self._batch = None
         self.rows = payments(records)
         self.ix = {r["id"]: r for r in records}
         self.sup = {r["id"]: _supplier(r) for r in self.rows}
@@ -101,7 +108,9 @@ class Register:
     @property
     def batch(self) -> bool:
         """True when some payments are marked "to be paid": then only those are checked, against everything paid before."""
-        return any(it["to_pay"] for it in self.items)
+        if self._batch is None:
+            self._batch = any(it["to_pay"] for it in self.items)
+        return self._batch
 
     def withheld(self, sup: str) -> bool:
         return not sup or sup in {re.sub(r"[^a-z0-9]+", "", w) for w in WITHHELD}

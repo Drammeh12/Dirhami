@@ -11,6 +11,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
+# Read the public demo files once here, so the server never has to (see dirhami/demo_cache.py).
+RUN python -m dirhami.demo_cache
 RUN useradd -r -u 10001 dirhami && mkdir -p /app/data && chown -R dirhami /app/data
 USER dirhami
 EXPOSE 8080
