@@ -2,7 +2,7 @@
  * It never stores anything from /api/ (findings, documents, accounts) and never answers for it:
  * financial data always comes from the server, live. It keeps only the app's own files
  * (page, script, styles, fonts, icons, translations), fetched fresh when online. */
-const CACHE = "dirhami-shell-v1";
+const CACHE = "dirhami-shell-v2";
 const SHELL = ["/app", "/app.js", "/styles.css", "/img/icon.svg", "/img/icon-192.png", "/i18n/en.json", "/i18n/ar.json", "/fonts/IBMPlexSans.ttf"];
 
 self.addEventListener("install", (e) => {

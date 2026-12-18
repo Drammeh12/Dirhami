@@ -343,9 +343,25 @@
     return form;
   }
   const field = (label, input, hint) => h("label", { class: "f" }, h("span", {}, label), input, hint ? h("span", { class: "hint" }, hint) : null);
+  // A password box with a Show / Hide button, so people can check what they typed.
+  function pwInput(attrs) {
+    const input = h("input", { ...attrs, type: "password", class: "in", spellcheck: "false", autocapitalize: "off" });
+    const btn = h("button", { class: "pw-eye", type: "button", "aria-label": t("auth.show_password"), "aria-pressed": "false", title: t("auth.show_password") }, icon("eye"));
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      const label = t(show ? "auth.hide_password" : "auth.show_password");
+      btn.setAttribute("aria-label", label); btn.title = label;
+      btn.replaceChildren(icon(show ? "eyeoff" : "eye"));
+      const end = input.value.length; input.focus(); try { input.setSelectionRange(end, end); } catch {}
+    });
+    return h("div", { class: "pw" }, input, btn);
+  }
   function signin() {
     const form = submitter(h("form", {}, field(t("auth.email"), h("input", { class: "in", name: "email", type: "email", autocomplete: "username", required: true, dir: "ltr" })),
-      field(t("auth.password"), h("input", { class: "in", name: "password", type: "password", autocomplete: "current-password", required: true })),
+      field(t("auth.password"), pwInput({ name: "password", autocomplete: "current-password", required: true })),
       h("button", { class: "btn", type: "submit", style: "width:100%;justify-content:center" }, t("auth.submit_signin"))), async (d) => {
       await api("POST", "/api/login", d); ME = null; go("/app");
     });
@@ -356,7 +372,7 @@
     const form = submitter(h("form", {},
       field(t("auth.name"), h("input", { class: "in", name: "name", required: true, autocomplete: "name" })),
       field(t("auth.email"), h("input", { class: "in", name: "email", type: "email", required: true, autocomplete: "email", dir: "ltr" })),
-      field(t("auth.password"), h("input", { class: "in", name: "password", type: "password", required: true, minlength: 10, autocomplete: "new-password" }), t("auth.password_hint")),
+      field(t("auth.password"), pwInput({ name: "password", required: true, minlength: 10, autocomplete: "new-password" }), t("auth.password_hint")),
       h("button", { class: "btn", type: "submit", style: "width:100%;justify-content:center" }, t("auth.submit_register"))), async (d) => {
       await api("POST", "/api/register", { ...d, lang: LANG }); ME = null; go("/app/setup");
     });
@@ -367,6 +383,8 @@
 
   // ------------------------------------------------------------ application shell
   const ICONS = {
+    eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    eyeoff: "M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2",
     home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
     docs: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4",
     reconcile: "M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4",
@@ -643,7 +661,7 @@
     document.title = `${t("team.join", { org: info.org })} · Dirhami`;
     const fields = [field(t("auth.email"), h("input", { class: "in", value: info.email, readonly: true, dir: "ltr" }))];
     if (!info.has_account) fields.push(field(t("auth.name"), h("input", { class: "in", name: "name", required: true, autocomplete: "name" })));
-    fields.push(field(t("auth.password"), h("input", { class: "in", name: "password", type: "password", required: true, minlength: info.has_account ? null : 10,
+    fields.push(field(t("auth.password"), pwInput({ name: "password", required: true, minlength: info.has_account ? null : 10,
       autocomplete: info.has_account ? "current-password" : "new-password" }), info.has_account ? t("team.use_your_password") : t("auth.password_hint")));
     const form = submitter(h("form", {}, ...fields, h("button", { class: "btn", type: "submit", style: "width:100%;justify-content:center" },
       info.has_account ? t("team.join_signin") : t("team.join_create"))), async (d) => {

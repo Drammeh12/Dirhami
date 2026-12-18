@@ -1263,5 +1263,7 @@
  "install.button": "Install",
  "install.hide": "Hide",
  "install.menu": "Install the app",
- "install.ios_steps": "On iPhone or iPad: tap Share, then Add to Home Screen."
+ "install.ios_steps": "On iPhone or iPad: tap Share, then Add to Home Screen.",
+ "auth.show_password": "Show password",
+ "auth.hide_password": "Hide password"
 }

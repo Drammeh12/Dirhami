@@ -710,3 +710,15 @@ table.t.team-t td { vertical-align:middle; }
 .install-bar img { border-radius: 10px; flex: none; }
 .install-bar .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 @media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }
+
+/* Password box with a Show / Hide button inside it (right side; left in Arabic). */
+.pw { position: relative; display: block; }
+.pw .in { width: 100%; padding-inline-end: 48px; }
+.pw-eye {
+  position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted, #5b6478); cursor: pointer;
+}
+.pw-eye:hover { color: var(--ink, #0d1a3a); background: rgba(127, 140, 170, .12); }
+.pw-eye:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.pw-eye .ic { width: 20px; height: 20px; }

@@ -1263,5 +1263,7 @@
  "install.button": "تثبيت",
  "install.hide": "إخفاء",
  "install.menu": "تثبيت التطبيق",
- "install.ios_steps": "على iPhone أو iPad: اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية."
+ "install.ios_steps": "على iPhone أو iPad: اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية.",
+ "auth.show_password": "إظهار كلمة المرور",
+ "auth.hide_password": "إخفاء كلمة المرور"
 }
