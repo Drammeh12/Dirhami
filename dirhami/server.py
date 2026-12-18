@@ -261,6 +261,10 @@ class H(BaseHTTPRequestHandler):
             return self.json(200, svc.load_demo(sess, lang))
         if p == ["demo", "croydon"] and method == "POST":
             return self.json(200, svc.load_croydon(sess, lang))
+        if p == ["ai", "test"] and method == "POST":
+            if not auth.allowed(sess, "manage_org"):
+                return self.json(403, {"error": "forbidden"})
+            return self.json(200, {"providers": llm.test_each()})
         if p == ["audit"] and method == "GET":
             return self.json(200, svc.audit_log(sess))
         if n >= 2 and p[0] == "engagements":

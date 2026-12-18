@@ -688,6 +688,20 @@
       out.push(h("div", { class: "panel" }, h("h2", {}, t("team.title")), h("p", { class: "muted" }, t("team.lead")),
         h("button", { class: "btn", onclick: () => go("/app/team") }, icon("team"), t("team.open"))));
     }
+    if (ME.can.includes("manage_org")) {
+      // Which language models answer, tested one by one, with each provider's own reason when one does not.
+      const res = h("div", {});
+      const b = h("button", { class: "btn ghost", type: "button", onclick: async () => {
+        b.disabled = true; res.replaceChildren(h("p", { class: "muted small" }, h("span", { class: "spin" }), " ", t("ai.testing")));
+        try {
+          const r = await api("POST", "/api/ai/test", {});
+          res.replaceChildren(r.providers.length ? h("ul", { class: "checks" }, r.providers.map((x) => h("li", {}, h("span", { class: x.ok ? "y" : "n" }, x.ok ? "✓" : "✗"),
+            h("span", {}, h("b", {}, x.name), x.model ? [" · ", bdi(x.model)] : null, " — ", x.ok ? t("ai.test_ok") : bdi(x.error || ""))))) : h("p", { class: "muted" }, t("ai.test_none")));
+        } catch (err) { res.replaceChildren(h("p", {}, errText(err))); }
+        b.disabled = false;
+      } }, icon("sparkle"), " ", t("ai.test"));
+      out.push(h("div", { class: "panel" }, h("h2", {}, t("ai.conn_t")), h("p", { class: "muted small" }, t("ai.conn_p")), b, res));
+    }
     out.push(h("div", { class: "panel" }, h("h2", {}, t("set.security")), h("p", { class: "muted" }, ME.data_key_external ? t("set.key_external") : t("set.key_local"))));
     return out;
   }

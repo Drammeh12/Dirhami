@@ -1299,5 +1299,11 @@
  "agent.summary_letters": "I can draft {letters} letters from these findings.",
  "agent.summary_cleared": "The Verifier also cleared {n} look-alikes and recorded why for each one.",
  "intent.greet": "a greeting",
- "agent.help_pay": "I can tell you which payments to hold before paying and why, show the original rows behind each one, and explain what the Verifier cleared. Try: \"Which payments should I hold before paying?\""
+ "agent.help_pay": "I can tell you which payments to hold before paying and why, show the original rows behind each one, and explain what the Verifier cleared. Try: \"Which payments should I hold before paying?\"",
+ "ai.conn_t": "AI connection",
+ "ai.conn_p": "Dirhami tries the language models in this order; if one does not answer, the next one does. Test each one here.",
+ "ai.test": "Test the AI connection",
+ "ai.testing": "Asking each model a short question…",
+ "ai.test_ok": "answered",
+ "ai.test_none": "No AI key is set. Dirhami runs on its rules alone."
 }

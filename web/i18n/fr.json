@@ -1176,5 +1176,11 @@
  "agent.summary_letters": "Je peux rédiger {letters} lettres à partir de ces constats.",
  "agent.summary_cleared": "Le Vérificateur a aussi écarté {n} cas semblables, avec la raison de chacun.",
  "intent.greet": "une salutation",
- "agent.help_pay": "Je peux vous dire quels paiements bloquer avant de payer et pourquoi, montrer les lignes d'origine de chacun et expliquer ce que le Vérificateur a écarté. Essayez : « Quels paiements dois-je bloquer avant de payer ? »"
+ "agent.help_pay": "Je peux vous dire quels paiements bloquer avant de payer et pourquoi, montrer les lignes d'origine de chacun et expliquer ce que le Vérificateur a écarté. Essayez : « Quels paiements dois-je bloquer avant de payer ? »",
+ "ai.conn_t": "Connexion IA",
+ "ai.conn_p": "Dirhami essaie les modèles dans cet ordre ; si l'un ne répond pas, le suivant répond. Testez chacun ici.",
+ "ai.test": "Tester la connexion IA",
+ "ai.testing": "Une courte question à chaque modèle…",
+ "ai.test_ok": "a répondu",
+ "ai.test_none": "Aucune clé IA n'est définie. Dirhami fonctionne avec ses règles seules."
 }

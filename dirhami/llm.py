@@ -139,6 +139,28 @@ def complete(system: str, user: str, max_tokens: int = 3000) -> tuple[str, dict]
     return None
 
 
+def test_each() -> list[dict]:
+    """Settings, "Test the AI connection": one tiny question to every provider, each on its own.
+    Returns name, model, whether it answered and, if not, the provider's own reason (never the key)."""
+    out = []
+    for cfg in providers():
+        try:
+            if cfg["kind"] == "anthropic":
+                _post(cfg["url"], {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"},
+                      {"model": cfg["model"], "max_tokens": 20, "messages": [{"role": "user", "content": "Reply with OK."}]})
+            else:
+                r = _post(cfg["url"], {"authorization": f"Bearer {cfg['key']}"},
+                          {"model": _model(cfg), "max_tokens": 200, "messages": [{"role": "user", "content": "Reply with OK."}]})
+                r["choices"][0]["message"]
+            out.append({"name": cfg["name"], "model": cfg.get("model"), "ok": True, "error": None})
+        except Exception as ex:  # noqa: BLE001
+            msg = str(ex)
+            for p in providers():
+                msg = msg.replace(p["key"], "•••")
+            out.append({"name": cfg["name"], "model": cfg.get("model"), "ok": False, "error": msg[:300]})
+    return out
+
+
 def complete_json(system: str, user: str, max_tokens: int = 3000) -> tuple[dict, dict] | None:
     """Like complete(), but the answer must be one JSON object; anything else counts as no answer."""
     r = complete(system + "\nReply with one JSON object only, no other text.", user, max_tokens)
