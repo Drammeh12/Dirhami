@@ -352,6 +352,14 @@ def documents(sess, eid) -> list[dict]:
 
 
 def upload(sess, eid, filename: str, data: bytes, prepared=None) -> dict:
+    with _HEAVY:
+        try:
+            return _upload(sess, eid, filename, data, prepared)
+        finally:
+            _release()
+
+
+def _upload(sess, eid, filename: str, data: bytes, prepared=None) -> dict:
     need(sess, "upload")
     e = _eng(sess, eid)
     filename = os.path.basename(filename or "").strip()[:180] or "document"
@@ -457,8 +465,31 @@ def _ctx(sess, eid) -> dict:
             "signatory": prof.get("signatory") and (prof["signatory"] + (", " + prof["signatory_title"] if prof.get("signatory_title") else ""))}
 
 
+# Heavy work (reading files, running the agents) is done one job at a time, and the memory it used is
+# handed back afterwards. On a small server (512 MB) two big demos at once used to run it out of memory.
+_HEAVY = threading.RLock()
+
+
+def _release():
+    import gc  # noqa: PLC0415
+    gc.collect()
+    try:
+        import ctypes  # noqa: PLC0415
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:  # noqa: BLE001 - not glibc: nothing to hand back
+        pass
+
+
 def run_analysis(sess, eid, task: str = "all") -> dict:
     """Runs only what the person pressed: reconcile, VAT, audit, analyse, or all of it."""
+    with _HEAVY:
+        try:
+            return _run_analysis(sess, eid, task)
+        finally:
+            _release()
+
+
+def _run_analysis(sess, eid, task: str = "all") -> dict:
     need(sess, "run_analysis")
     if task not in agent.TASKS:
         raise ValueError("bad_task")
@@ -492,6 +523,9 @@ def _ai_later(org, eid, rid, created, run, ctx):
     latest = store.q1("SELECT id FROM runs WHERE org_id=? AND engagement_id=? ORDER BY created_at DESC LIMIT 1", org, eid)
     if latest and latest["id"] == rid:
         store.put_obj("runs", org, rid, new, engagement_id=eid, created_at=created)
+    ctx.clear()  # the records are no longer needed: let their memory go
+    del new
+    _release()
 
 
 def latest_run_raw(org, eid):
@@ -714,6 +748,14 @@ def load_demo(sess, lang) -> dict:
 def load_croydon(sess, lang) -> dict:
     """Real public data: Croydon Council's published payments for August (paid) and September,
     replayed as a payment run that has not been paid yet, then checked before paying."""
+    with _HEAVY:
+        try:
+            return _load_croydon(sess, lang)
+        finally:
+            _release()
+
+
+def _load_croydon(sess, lang) -> dict:
     need(sess, "create_engagement")
     files = sorted(f for f in os.listdir(CROYDON_DIR) if f.endswith(".csv")) if os.path.isdir(CROYDON_DIR) else []
     if len(files) < 2:

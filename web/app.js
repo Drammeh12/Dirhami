@@ -241,10 +241,18 @@
       h("div", { class: "action" }, h("span", { class: "dot" }), t("home.demo_letter")),
       h("div", { class: "note" }, t("home.note_demo")));
   }
+  // Human in the loop: shown before anyone signs in, so it is clear the agents advise and people decide.
+  function hitl() {
+    return h("div", { class: "hitl", role: "note", "aria-label": t("hitl.t") },
+      h("div", { class: "hitl-head" }, icon("team"), h("b", {}, t("hitl.t"))),
+      h("p", {}, t("hitl.p")),
+      h("ol", { class: "hitl-steps" }, [["sparkle", 1], ["shield", 2], ["team", 3]].map(([ic, i]) =>
+        h("li", { class: i === 3 ? "you" : "" }, icon(ic), h("span", {}, t(`hitl.s${i}`))))));
+  }
   function home() {
     return pub("/",
       h("section", { class: "hero" }, h("div", { class: "wrap" },
-        h("div", {}, h("div", { class: "kicker" }, t("home.kicker")), h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")),
+        h("div", {}, h("div", { class: "kicker" }, t("home.kicker")), h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")), hitl(),
           h("div", { class: "cta" }, croydonCta("btn teal"),
             h("button", { class: "btn light", type: "button", onclick: demoModal }, icon("play"), t("demo.watch")))),
         proofCard())),
@@ -321,7 +329,7 @@
     // The demo on the real Croydon data. In Arabic: the app's Arabic screens with Arabic captions
     // (the narration stays in English: there is no Arabic computer voice yet). Other languages get the English one.
     const vl = LANG === "ar" ? "ar" : "en";
-    const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: `/media/demo-${vl}.mp4?v=2`, lang: vl, "aria-label": t("demo.watch") });
+    const v = h("video", { controls: true, autoplay: true, playsinline: true, preload: "metadata", src: `/media/demo-${vl}.mp4?v=3`, lang: vl, "aria-label": t("demo.watch") });
     const body = h("div", { class: "demo-pick" }, v, h("div", { class: "row", style: "justify-content:flex-end;margin-top:12px" },
       h("button", { class: "btn ghost small", type: "button", onclick: () => m.remove() }, t("app.close_video"))));
     const m = modal(t("demo.watch"), body);

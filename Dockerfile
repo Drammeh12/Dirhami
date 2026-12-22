@@ -4,7 +4,8 @@ LABEL org.opencontainers.image.source="https://github.com/Drammeh12/Dirhami"
 # PDF=0: a light image for small servers (about 60 MB of memory when idle). Reports and letters
 # then open in a print view that the browser saves as PDF.
 ARG PDF=1
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080
+# MALLOC_ARENA_MAX=2: fewer memory pools across threads, so a small server keeps its memory low.
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 MALLOC_ARENA_MAX=2
 RUN if [ "$PDF" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core && rm -rf /var/lib/apt/lists/*; fi
 ENV DIRHAMI_CHROMIUM=${PDF:+/usr/bin/chromium}
 WORKDIR /app
